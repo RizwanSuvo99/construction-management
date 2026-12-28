@@ -1,0 +1,72 @@
+import { AlertTriangle, CheckCircle2, Circle, CircleDashed, CircleDot, CirclePause, Clock, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Bill } from "@/lib/books";
+import type { AttendanceStatus, EmploymentStatus, ProjectStatus, StageStatus } from "@/types";
+
+export type Tone = "positive" | "warning" | "danger" | "info" | "neutral";
+
+const TONES: Record<Tone, string> = {
+  positive: "bg-positive-soft text-positive",
+  warning: "bg-warning-soft text-warning",
+  danger: "bg-danger-soft text-danger",
+  info: "bg-info-soft text-info",
+  neutral: "bg-muted text-muted-foreground",
+};
+
+export function Status({ tone, icon: Icon, children, className }: { tone: Tone; icon?: LucideIcon; children: React.ReactNode; className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium whitespace-nowrap", TONES[tone], className)}>
+      {Icon && <Icon className="size-3" strokeWidth={2.25} aria-hidden />}
+      {children}
+    </span>
+  );
+}
+
+type Look = { tone: Tone; icon: LucideIcon; label: string };
+
+const PROJECT: Record<ProjectStatus, Look> = {
+  planning: { tone: "info", icon: CircleDashed, label: "Planning" },
+  active: { tone: "positive", icon: CircleDot, label: "Active" },
+  "on-hold": { tone: "warning", icon: CirclePause, label: "On hold" },
+  completed: { tone: "neutral", icon: CheckCircle2, label: "Completed" },
+};
+
+const STAGE: Record<StageStatus, Look> = {
+  "not-started": { tone: "neutral", icon: Circle, label: "Not started" },
+  "in-progress": { tone: "info", icon: CircleDot, label: "In progress" },
+  completed: { tone: "positive", icon: CheckCircle2, label: "Completed" },
+  delayed: { tone: "danger", icon: AlertTriangle, label: "Behind schedule" },
+};
+
+const EMPLOYMENT: Record<EmploymentStatus, Look> = {
+  active: { tone: "positive", icon: CircleDot, label: "Active" },
+  "on-leave": { tone: "warning", icon: CirclePause, label: "On leave" },
+  inactive: { tone: "neutral", icon: Circle, label: "Inactive" },
+};
+
+export const ATTENDANCE: Record<AttendanceStatus, Look> = {
+  present: { tone: "positive", icon: CheckCircle2, label: "Present" },
+  "half-day": { tone: "info", icon: Clock, label: "Half day" },
+  absent: { tone: "danger", icon: AlertTriangle, label: "Absent" },
+  leave: { tone: "warning", icon: CirclePause, label: "Leave" },
+};
+
+const render = ({ tone, icon, label }: Look) => (
+  <Status tone={tone} icon={icon}>
+    {label}
+  </Status>
+);
+
+export const ProjectStatusBadge = ({ status }: { status: ProjectStatus }) => render(PROJECT[status]);
+export const StageStatusBadge = ({ status }: { status: StageStatus }) => render(STAGE[status]);
+export const EmploymentBadge = ({ status }: { status: EmploymentStatus }) => render(EMPLOYMENT[status]);
+
+export const billStatusLabel = (bill: Pick<Bill, "status" | "overdue">) =>
+  bill.overdue ? "Overdue" : { paid: "Paid", partial: "Part paid", unpaid: "Unpaid" }[bill.status];
+
+export function BillStatusBadge({ bill }: { bill: Pick<Bill, "status" | "overdue"> }) {
+  const label = billStatusLabel(bill);
+  if (bill.overdue) return render({ tone: "danger", icon: AlertTriangle, label });
+  if (bill.status === "paid") return render({ tone: "positive", icon: CheckCircle2, label });
+  return render({ tone: "warning", icon: bill.status === "partial" ? CircleDot : Clock, label });
+}
