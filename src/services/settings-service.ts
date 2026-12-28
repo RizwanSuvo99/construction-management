@@ -1,5 +1,5 @@
 import { commit, getDb, resetDatabase } from "@/store/database-store";
-import type { Settings } from "@/types";
+import type { Settings, User } from "@/types";
 import { ServiceError } from "./data-source";
 import { assertCan, logEntry } from "./shared";
 
@@ -27,7 +27,7 @@ export const settingsService = {
   },
 
   /** Your own profile can be edited without access to user management. */
-  async updateProfile(patch: { name: string; email: string; phone: string }): Promise<void> {
+  async updateProfile(patch: Pick<User, "name" | "email" | "phone" | "photo">): Promise<void> {
     const { users, settings } = getDb();
     const user = users.find((row) => row.id === settings.currentUserId);
     if (!user) throw new ServiceError("Your user record no longer exists.");
