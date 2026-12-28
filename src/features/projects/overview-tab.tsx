@@ -57,8 +57,8 @@ export function OverviewTab() {
   const currentStage = row.stages.find((stage) => stage.percent < 100);
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <div className="overflow-hidden rounded-md border bg-card">
           <ProjectCover row={row} className="h-44 border-b" />
           <div className="p-4">
@@ -91,7 +91,7 @@ export function OverviewTab() {
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Expense breakdown" description="Open a category to see its bills for this project." action={<More href={`${base}/expenses`}>All expenses</More>}>
           <CategoryBreakdown limit={8} />
         </Panel>
@@ -100,7 +100,7 @@ export function OverviewTab() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Recent expenses" flush>
           {recent.length ? (
             <ul className="divide-y">
@@ -128,7 +128,7 @@ export function OverviewTab() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Project information">
           <p className="mb-4 max-w-[70ch]">{project.description || "No description."}</p>
           <DetailList

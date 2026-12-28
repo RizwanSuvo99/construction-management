@@ -37,7 +37,7 @@ export function ProgressForm({ projectId, stageId }: ModalProps["progress"]) {
   });
   return (
     <FormSheet title="Add progress update" description={books.projects.get(projectId)?.name} submitLabel="Add update" pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField control={control} name="stageId" label="Stage" className="sm:col-span-2" options={stages.map((stage) => ({ value: stage.id, label: stage.name, hint: `${stage.percent}% complete` }))} onSelect={(id) => setValue("percent", stages.find((stage) => stage.id === id)?.percent ?? 0)} />
         <NumberField control={control} name="percent" label="Stage now complete" suffix="%" />
         <TextField control={control} name="date" label="Date" type="date" max={today()} />
@@ -77,7 +77,7 @@ export function StageForm({ stage }: ModalProps["stage"]) {
   });
   return (
     <FormSheet title={`Edit ${stage.name}`} submitLabel="Save stage" pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField control={control} name="startDate" label="Start date" type="date" optional />
         <TextField control={control} name="expectedEndDate" label="Expected end date" type="date" optional />
         <NumberField control={control} name="percent" label="Completion" suffix="%" hint="The status follows from this and the dates." />

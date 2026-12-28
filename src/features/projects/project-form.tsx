@@ -177,7 +177,7 @@ export function ProjectForm({ project }: { project?: Project }) {
   return (
     <form noValidate onSubmit={submit}>
       <PageHeader title={project ? `Edit ${project.name}` : "Create project"} description={project ? undefined : "The ten construction stages are added for you once the project is created."} />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel>
           <FormSection title="Basic information">
             <TextField control={control} name="name" label="Project name" className="sm:col-span-2" />

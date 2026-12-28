@@ -25,7 +25,7 @@ export function ProgressTab() {
   const editable = can("projects", "edit") && !project.archived;
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
       <Panel
         title="Construction stages"
         description={`${done} of ${stages.length} complete, ${percent(row.progress)} built overall. Heavier stages count for more.`}
@@ -37,7 +37,7 @@ export function ProgressTab() {
           ))}
         </ol>
       </Panel>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div className="overflow-hidden rounded-md border">
           <BuildingElevation id={project.id} type={project.type} progress={row.progress} className="h-48" />
         </div>

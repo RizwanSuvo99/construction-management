@@ -117,7 +117,7 @@ export function PaymentsTab() {
   const bills = useProjectBills();
   const ids = new Set(bills.map((bill) => bill.id));
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <FigureStrip
         items={[
           { label: "Invested", value: fmt.money(row.invested) },

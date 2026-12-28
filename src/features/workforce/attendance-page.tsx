@@ -50,7 +50,7 @@ export function AttendancePage() {
     <>
       <PageHeader title="Attendance" description="Mark each person for the day. Days worked feed the wage form." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Combobox value={projectId} onChange={setChosen} options={openProjects} placeholder="Choose a project" className="w-full sm:w-72" />
+        <Combobox label="Project" value={projectId} onChange={setChosen} options={openProjects} placeholder="Choose a project" className="w-full sm:w-72" />
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))}>
             <ChevronLeft />

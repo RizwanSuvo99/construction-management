@@ -49,7 +49,7 @@ export function CategoryForm({ category, parentId }: ModalProps["category"]) {
 
   return (
     <FormSheet title={category ? `Edit ${category.name}` : parent ? `New subcategory of ${parent.name}` : "New category"} submitLabel={category ? "Save category" : "Create category"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <TextField control={control} name="name" label="Name" />
         <TextareaField control={control} name="description" label="Description" optional rows={2} />
         <SelectField control={control} name="parentId" label="Parent category" optional clearable placeholder="None, this is a main category" options={rootCategories.filter((option) => option.value !== category?.id)} />

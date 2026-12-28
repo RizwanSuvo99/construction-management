@@ -81,7 +81,7 @@ function ChartFrame({ label, height, series, children }: { label: string; height
 
 const NoData = ({ height }: { height: number }) => (
   <div className="flex items-center justify-center text-muted-foreground" style={{ height }}>
-    Nothing recorded in this period.
+    Nothing recorded here yet.
   </div>
 );
 

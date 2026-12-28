@@ -39,7 +39,7 @@ export function NotificationsPage() {
         }
       />
       {kinds.length ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {kinds.map((kind) => (
             <Panel key={kind} title={NOTIFICATION_KINDS[kind].label} description={NOTIFICATION_KINDS[kind].hint} flush>
               <ul className="divide-y">

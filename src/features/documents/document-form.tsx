@@ -44,7 +44,7 @@ export function DocumentForm({ document, projectId }: ModalProps["document"]) {
   });
   return (
     <FormSheet title={document ? "Edit document" : "Upload document"} submitLabel={document ? "Save document" : "Upload document"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FileField control={control} name="file" label="File" accept={DOCUMENT_FILES} prompt="Choose or drop a PDF or image, up to 15 MB" className="sm:col-span-2" />
         <TextField control={control} name="title" label="Title" className="sm:col-span-2" />
         <SelectField control={control} name="type" label="Document category" options={asOptions(DOCUMENT_TYPES)} />

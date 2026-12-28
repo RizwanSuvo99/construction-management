@@ -31,7 +31,7 @@ export function BudgetTab() {
   const gap = row.used - row.progress;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <FigureStrip
         items={[
           { label: "Total budget", value: fmt.money(row.budget) },

@@ -183,7 +183,7 @@ export function PersonDetail() {
           { label: "Wages due", value: fmt.money(sum(wages, (bill) => bill.due)) },
         ]}
       />
-      <div className="mb-4 grid gap-4 xl:grid-cols-[1fr_1.6fr]">
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.6fr]">
         <Panel title="Details">
           <DetailList
             items={[

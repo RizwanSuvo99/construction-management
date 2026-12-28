@@ -29,7 +29,7 @@ function ProfileFields() {
     if (await run(() => settingsService.updateProfile({ ...rest, photo: photo[0] }), "Profile saved")) reset(values);
   });
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SettingsForm title="Your details" pending={pending} dirty={formState.isDirty} onSubmit={submit}>
         <TextField control={control} name="name" label="Full name" />
         <TextField control={control} name="email" label="Email" type="email" />

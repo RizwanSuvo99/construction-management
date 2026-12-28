@@ -51,7 +51,7 @@ export function UserForm({ user }: ModalProps["user"]) {
   });
   return (
     <FormSheet title={user ? `Edit ${user.name}` : "Create user"} description="Sign-in is added with the backend. For now, a user can be viewed from the account menu." submitLabel={user ? "Save user" : "Create user"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField control={control} name="name" label="Full name" />
         <TextField control={control} name="email" label="Email" type="email" />
         <TextField control={control} name="phone" label="Phone number" type="tel" placeholder="01711-000000" />
@@ -159,7 +159,7 @@ export function RoleForm({ role }: ModalProps["role"]) {
   });
   return (
     <FormSheet wide title={role ? `Edit ${role.name}` : "Create role"} submitLabel={role ? "Save role" : "Create role"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <TextField control={control} name="name" label="Role name" />
         <TextareaField control={control} name="description" label="Description" optional rows={2} />
         <Controller

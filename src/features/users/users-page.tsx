@@ -117,7 +117,7 @@ export function RolesPage() {
           )
         }
       />
-      <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <ul className="divide-y overflow-hidden rounded-md border bg-card">
           {db.roles.map((item) => (
             <li key={item.id}>

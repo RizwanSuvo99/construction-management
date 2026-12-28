@@ -16,7 +16,7 @@ export function ProjectExpenses() {
   const { project } = useProject();
   const bills = useProjectBills();
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {bills.length > 0 && (
         <Panel title="By category" description="Open a category for its bills, vouchers and dues.">
           <CategoryBreakdown />

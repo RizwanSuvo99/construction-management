@@ -40,7 +40,7 @@ export function LocationSection() {
   const custom = settings.customUpazilas[district] ?? [];
   const inUse = new Set(db.projects.filter((project) => project.location.district === district).map((project) => project.location.upazila));
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Panel title="Divisions you work in" description="Only these are offered when creating a project. Bangladesh is the default country.">
         <ul className="grid gap-2 sm:grid-cols-2">
           {DIVISIONS.map((name) => {
@@ -64,6 +64,7 @@ export function LocationSection() {
       <Panel title="Extra upazilas and thanas" description="Add a place that is missing from the built-in list.">
         <div className="mb-4 flex flex-wrap gap-2">
           <Combobox
+            label="Division"
             className="w-44"
             value={division}
             onChange={(value) => {
@@ -72,7 +73,7 @@ export function LocationSection() {
             }}
             options={asOptions(DIVISIONS)}
           />
-          <Combobox className="w-44" value={district} onChange={setDistrict} options={asOptions(districtsOf(division))} />
+          <Combobox label="District" className="w-44" value={district} onChange={setDistrict} options={asOptions(districtsOf(division))} />
         </div>
         <ListEditor
           key={district}
@@ -99,7 +100,7 @@ export function NotificationSection() {
   const rules = settings.notifications;
   const save = (patch: Partial<Rules>) => void run(() => settingsService.update({ notifications: { ...rules, ...patch } }, "Notification preferences"), "Preferences saved");
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Panel title="What to notify about" flush>
         <ul className="divide-y">
           {(Object.keys(NOTIFICATION_KINDS) as NotificationKind[]).map((kind) => (
@@ -114,7 +115,7 @@ export function NotificationSection() {
         </ul>
       </Panel>
       <Panel title="When to notify">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <RuleField label="Budget alert at" suffix="% spent" value={rules.budgetThreshold} min={10} max={100} disabled={locked} onSave={(budgetThreshold) => save({ budgetThreshold })} />
           <RuleField label="Payments due within" suffix="days" value={rules.dueWithinDays} min={1} max={90} disabled={locked} onSave={(dueWithinDays) => save({ dueWithinDays })} />
           <RuleField label="Project deadlines within" suffix="days" value={rules.deadlineWithinDays} min={1} max={365} disabled={locked} onSave={(deadlineWithinDays) => save({ deadlineWithinDays })} />

@@ -51,7 +51,7 @@ export function InvestmentForm({ investment, projectId }: ModalProps["investment
 
   return (
     <FormSheet title={investment ? `Edit ${investment.number}` : "Record investment"} description="Money put into a project. This raises available funds; it is not an expense." submitLabel={investment ? "Save investment" : "Record investment"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField control={control} name="projectId" label="Project" options={options.openProjects} placeholder="Choose a project" className="sm:col-span-2" />
         <TextField control={control} name="source" label="Investment source" placeholder="Partner, bank or booking advance" />
         <SelectField control={control} name="purpose" label="Meant for" options={[{ value: "land", label: "Land" }, { value: "construction", label: "Construction" }]} />

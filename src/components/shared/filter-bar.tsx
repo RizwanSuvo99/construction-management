@@ -81,6 +81,7 @@ export function PeriodFilter({ state, onChange }: { state: PeriodState; onChange
   return (
     <>
       <Combobox
+        label="Period"
         value={state.preset}
         onChange={(preset) => onChange({ ...state, preset: preset as RangePreset })}
         options={PRESETS.map((value) => ({ value, label: RANGE_LABELS[value] }))}

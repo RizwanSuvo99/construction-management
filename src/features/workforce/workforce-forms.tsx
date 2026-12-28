@@ -57,7 +57,7 @@ export function EmployeeForm({ employee, projectId }: ModalProps["employee"]) {
   });
   return (
     <FormSheet title={employee ? `Edit ${employee.name}` : "Add employee"} description={employee ? `Employee ID ${employee.code}` : "The employee ID is assigned when you save."} submitLabel={employee ? "Save employee" : "Add employee"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField control={control} name="name" label="Employee name" />
         <TextField control={control} name="phone" label="Phone number" type="tel" placeholder="01711-000000" />
         <TextareaField control={control} name="address" label="Address" rows={2} className="sm:col-span-2" />
@@ -117,7 +117,7 @@ export function WageForm({ employeeId, projectId }: ModalProps["wage"]) {
 
   return (
     <FormSheet title="Record wages" description="Saved as a Labor expense on the project, so it is counted once in every report." submitLabel="Record wages" pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField
           control={control}
           name="employeeId"

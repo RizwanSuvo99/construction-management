@@ -47,7 +47,7 @@ export function FormatSection() {
     if (await run(() => settingsService.update(toSettings(next), "Currency and formats"), "Formats saved")) reset(next);
   });
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SettingsForm title="Currency, dates and land" description="Changes how figures are shown. Amounts already recorded are not converted." pending={pending} dirty={formState.isDirty} locked={locked} onSubmit={submit}>
         <TextField control={control} name="code" label="Currency code" />
         <TextField control={control} name="symbol" label="Currency symbol" />

@@ -54,7 +54,7 @@ export function FinanceOverview() {
           { label: "Total available funds", value: fmt.compact(totals.available), note: "Invested minus paid", tone: totals.available < 0 ? "danger" : "positive" },
         ]}
       />
-      <div className="mb-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title="Money in and out by month" description="Investments received against payments made.">
           <TrendChart label="Monthly investments and payments" data={months} series={[SERIES.invested, SERIES.paid]} height={260} />
         </Panel>

@@ -19,6 +19,8 @@ export interface ComboboxProps {
   placeholder?: string;
   /** Shown before the value, for filters. */
   prefix?: string;
+  /** Accessible name when there is no visible label or prefix. */
+  label?: string;
   clearable?: boolean;
   disabled?: boolean;
   invalid?: boolean;
@@ -27,7 +29,7 @@ export interface ComboboxProps {
   className?: string;
 }
 
-export function Combobox({ value, onChange, options, placeholder = "Select", prefix, clearable, disabled, invalid, id, describedBy, className }: ComboboxProps) {
+export function Combobox({ value, onChange, options, placeholder = "Select", prefix, label, clearable, disabled, invalid, id, describedBy, className }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
   const canClear = clearable && !!selected && !disabled;
@@ -40,6 +42,7 @@ export function Combobox({ value, onChange, options, placeholder = "Select", pre
           type="button"
           disabled={disabled}
           role="combobox"
+          aria-label={label ?? prefix}
           aria-expanded={open}
           aria-invalid={invalid}
           aria-describedby={describedBy}

@@ -33,7 +33,7 @@ export function SupplierForm({ supplier }: ModalProps["supplier"]) {
   });
   return (
     <FormSheet title={supplier ? `Edit ${supplier.company}` : "Add supplier"} submitLabel={supplier ? "Save supplier" : "Add supplier"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField control={control} name="company" label="Company name" />
         <TextField control={control} name="name" label="Supplier name" hint="Owner or proprietor" />
         <TextField control={control} name="phone" label="Phone number" type="tel" placeholder="01711-000000" />

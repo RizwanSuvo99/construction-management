@@ -8,7 +8,7 @@ export function SettingsForm({ title, description, pending, dirty, locked, onSub
   return (
     <Panel title={title} description={description}>
       <form noValidate onSubmit={onSubmit}>
-        <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
         <div className="mt-5 flex items-center gap-3 border-t pt-4">
           <Button type="submit" disabled={pending || !dirty || locked}>
             {pending ? "Saving" : "Save changes"}

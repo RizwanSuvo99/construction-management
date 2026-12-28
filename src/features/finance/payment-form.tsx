@@ -49,7 +49,7 @@ export function PaymentForm({ billId }: ModalProps["payment"]) {
 
   return (
     <FormSheet title="Record payment" description="Pay a bill in full or in part. Each payment stays in the bill's history." submitLabel="Record payment" pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField
           control={control}
           name="expenseId"

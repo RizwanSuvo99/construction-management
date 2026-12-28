@@ -64,7 +64,7 @@ export function ExpenseDetail() {
           { label: "Payment due by", value: bill.due === 0 ? "Settled" : fmt.date(bill.dueDate) },
         ]}
       />
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_minmax(0,30rem)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1fr_minmax(0,30rem)]">
         <div className="grid min-w-0 gap-4">
           <Panel title="Bill details">
             <DetailList

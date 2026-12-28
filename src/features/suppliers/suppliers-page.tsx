@@ -194,7 +194,7 @@ export function SupplierDetail() {
           { label: "Associated projects", value: byProject.length },
         ]}
       />
-      <div className="mb-4 grid gap-4 xl:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Panel title="Contact">
           <DetailList
             items={[

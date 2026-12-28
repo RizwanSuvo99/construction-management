@@ -184,7 +184,7 @@ export function MaterialDetail() {
           { label: "Total purchase value", value: fmt.money(line.purchaseValue) },
         ]}
       />
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Panel title="Stock by project" description={`A project is low at ${fmt.number(material.reorderLevel)} ${unit} or less.`} flush>
           <StockTable lines={projectStock(books).filter((item) => item.material.id === id)} />
         </Panel>

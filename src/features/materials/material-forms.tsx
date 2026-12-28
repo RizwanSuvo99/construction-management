@@ -38,7 +38,7 @@ export function MaterialForm({ material }: ModalProps["material"]) {
   });
   return (
     <FormSheet title={material ? `Edit ${material.name}` : "Add material"} submitLabel={material ? "Save material" : "Add material"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField control={control} name="name" label="Material name" className="sm:col-span-2" />
         <SelectField control={control} name="category" label="Category" options={asOptions([...new Set([...MATERIAL_CATEGORIES, ...db.materials.map((item) => item.category)])])} />
         <SelectField control={control} name="unit" label="Unit" options={asOptions(settings.units)} disabled={hasStock} hint={hasStock ? "Fixed, because stock is already recorded in this unit." : undefined} />
@@ -86,7 +86,7 @@ export function StockForm({ type, materialId, projectId }: ModalProps["stock"]) 
 
   return (
     <FormSheet title={usage ? "Record material use" : "Adjust stock"} description={usage ? "Take material out of a project's stock as it is used on site." : "Correct stock after a physical count, loss or damage. This does not change any bill."} submitLabel={usage ? "Record use" : "Adjust stock"} pending={pending} onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField control={control} name="projectId" label="Project" options={options.openProjects} className="sm:col-span-2" onSelect={() => usage && !materialId && setValue("materialId", "")} />
         <SelectField control={control} name="materialId" label="Material" options={materials} className="sm:col-span-2" />
         {!usage && <SelectField control={control} name="direction" label="Change" options={[{ value: "remove", label: "Remove from stock" }, { value: "add", label: "Add to stock" }]} />}

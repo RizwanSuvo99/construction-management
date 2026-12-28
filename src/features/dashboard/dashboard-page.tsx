@@ -114,14 +114,14 @@ export function DashboardPage() {
         />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title="Monthly investment and expenditure" description="Capital received against bills raised.">
           <ColumnChart label="Monthly investment against expenditure" data={months} series={[SERIES.invested, SERIES.spent]} height={250} />
         </Panel>
         <Attention books={books} threshold={settings.notifications.budgetThreshold} />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title="Project budget utilization" description="Bar: budget spent. Line: work done. A bar past its line is spending ahead of the work." flush action={<More href="/projects">All projects</More>}>
           <Utilization rows={live} />
         </Panel>
@@ -130,7 +130,7 @@ export function DashboardPage() {
         </Panel>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Expenses by category" description={`${periodName}. Open a category for its bills.`}>
           <RankedBars
             items={categories.slice(0, 9).map((row) => ({
@@ -158,7 +158,7 @@ export function DashboardPage() {
         </Panel>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title="Monthly expense trend" description="Bills by the month they were raised.">
           <TrendChart label="Monthly expenses" data={months} series={[SERIES.spent]} height={330} />
         </Panel>
@@ -167,7 +167,7 @@ export function DashboardPage() {
         </Panel>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title="Recent transactions" flush action={can("finance", "view") && <More href="/finance/ledger">Open ledger</More>}>
           <Transactions books={books} />
         </Panel>
