@@ -58,6 +58,11 @@ chapters.forEach((chapter, c) => {
 fs.writeFileSync(new URL("STORYBOARD.md", root), out);
 fs.writeFileSync(new URL("VOICEOVER_SCRIPT.md", root), script);
 
+// Plain text to paste into a voice generator: one file per chapter, a blank line between scenes.
+const voice = new URL("voice-text/", root);
+fs.mkdirSync(voice, { recursive: true });
+chapters.forEach((chapter, c) => fs.writeFileSync(new URL(`chapter-${String(c + 1).padStart(2, "0")}.txt`, voice), chapter.scenes.map((scene) => said(scene[1]).replace(/[“”]/g, "")).join("\n\n") + "\n"));
+
 out = `# Coverage\n\n${items.length - Object.keys(skipped).length} of ${items.length} inventory items are in the video.\n\n| ID | Option | Scenes |\n| --- | --- | --- |\n${items.map(([id, name]) => `| ${id} | ${cell(name)} | ${where[id]?.join(", ") ?? `Skipped: ${skipped[id]}`} |`).join("\n")}\n`;
 fs.writeFileSync(new URL("COVERAGE.md", root), out);
 
