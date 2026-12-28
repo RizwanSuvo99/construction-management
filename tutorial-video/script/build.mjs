@@ -12,7 +12,16 @@ for (const file of fs.readdirSync(bnDir)) {
 const problems = [];
 const label = (key) => dict[key] ?? (problems.push(`No Bangla label for "${key}"`), key);
 const doc = (text) => text.replace(/\[\[(.+?)\]\]/g, (_, key) => `**${label(key)}** (${key})`);
-const said = (text) => text.replace(/\[\[(.+?)\]\]/g, (_, key) => `“${label(key)}”`);
+const said = (text) => text.replace(/\{.+?\} ?/g, "").replace(/\[\[(.+?)\]\]/g, (_, key) => `“${label(key)}”`);
+// ElevenLabs text: {tag} becomes [tag], and Latin words are spelled as they sound.
+const SOUNDS = { "Nirman Ledger": "নির্মাণ লেজার", CSV: "সি এস ভি", English: "ইংলিশ", Enter: "এন্টার" };
+const spoken = (text) => {
+  let line = text.replace(/\[\[(.+?)\]\]/g, (_, key) => `"${label(key).replace(/[()]/g, "")}"`).replace(/\{(.+?)\}/g, "[$1]");
+  for (const [word, sound] of Object.entries(SOUNDS)) line = line.replaceAll(word, sound);
+  const latin = line.replace(/\[.+?\]/g, "").match(/[A-Za-z]+/);
+  if (latin) problems.push(`"${latin[0]}" needs a spelling in SOUNDS`);
+  return line;
+};
 const bn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 // About 130 spoken words a minute, plus time to watch the action. The real audio sets the final length.
@@ -58,10 +67,10 @@ chapters.forEach((chapter, c) => {
 fs.writeFileSync(new URL("STORYBOARD.md", root), out);
 fs.writeFileSync(new URL("VOICEOVER_SCRIPT.md", root), script);
 
-// Plain text to paste into a voice generator: one file per chapter, a blank line between scenes.
+// Text to paste into a voice generator: one file per chapter, a blank line between scenes.
 const voice = new URL("voice-text/", root);
 fs.mkdirSync(voice, { recursive: true });
-chapters.forEach((chapter, c) => fs.writeFileSync(new URL(`chapter-${String(c + 1).padStart(2, "0")}.txt`, voice), chapter.scenes.map((scene) => said(scene[1]).replace(/[“”]/g, "")).join("\n\n") + "\n"));
+chapters.forEach((chapter, c) => fs.writeFileSync(new URL(`chapter-${String(c + 1).padStart(2, "0")}.txt`, voice), chapter.scenes.map((scene) => spoken(scene[1])).join("\n\n") + "\n"));
 
 out = `# Coverage\n\n${items.length - Object.keys(skipped).length} of ${items.length} inventory items are in the video.\n\n| ID | Option | Scenes |\n| --- | --- | --- |\n${items.map(([id, name]) => `| ${id} | ${cell(name)} | ${where[id]?.join(", ") ?? `Skipped: ${skipped[id]}`} |`).join("\n")}\n`;
 fs.writeFileSync(new URL("COVERAGE.md", root), out);
