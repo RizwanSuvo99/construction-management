@@ -3,35 +3,38 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { MODULE_LABELS } from "@/config/navigation";
 import { REPORTS } from "@/features/reports/catalog";
 import { useApp } from "@/hooks/use-app";
 import { cn } from "@/lib/utils";
+import { isBangla, t } from "@/i18n";
 import type { ModuleKey } from "@/types";
 
 const LABELS: Record<string, string> = {
-  new: "New",
-  edit: "Edit",
-  categories: "Categories",
-  investments: "Investments",
-  payments: "Payments",
-  ledger: "Ledger",
-  stock: "Project stock",
-  purchases: "Purchases",
-  movements: "Movements",
-  attendance: "Attendance",
-  wages: "Wages",
-  roles: "Roles & permissions",
-  notifications: "Notifications",
-  activity: "Activity log",
-  budget: "Budget",
-  progress: "Progress",
+  new: t("New"),
+  edit: t("Edit"),
+  categories: t("Categories"),
+  investments: t("Investments"),
+  payments: t("Payments"),
+  ledger: t("Ledger"),
+  stock: t("Project stock"),
+  purchases: t("Purchases"),
+  movements: t("Movements"),
+  attendance: t("Attendance"),
+  wages: t("Wages"),
+  roles: t("Roles & permissions"),
+  notifications: t("Notifications"),
+  activity: t("Activity log"),
+  budget: t("Budget"),
+  progress: t("Progress"),
+  profile: t("Your profile"),
 };
 
 function useCrumbs(): { label: string; href: string }[] {
   const path = usePathname();
   const { books } = useApp();
-  if (path === "/") return [{ label: "Dashboard", href: "/" }];
+  if (path === "/") return [{ label: t("Dashboard"), href: "/" }];
 
   const nameOf = (segment: string, parent?: string) => {
     if (parent === "reports") return REPORTS.find((report) => report.slug === segment)?.title;
@@ -51,10 +54,27 @@ function useCrumbs(): { label: string; href: string }[] {
   }));
 }
 
+/** Page titles are sent in English; this puts the Bangla name on the browser tab. */
+export function useTabTitle() {
+  const crumbs = useCrumbs();
+  const title = `${crumbs.at(-1)?.label} | Nirman Ledger`;
+  useEffect(() => {
+    if (!isBangla) return;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    // Next.js writes its own title a moment after each navigation.
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [title]);
+}
+
 export function Breadcrumbs() {
   const crumbs = useCrumbs();
   return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
+    <nav aria-label={t("Breadcrumb")} className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1 text-[0.8125rem]">
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;

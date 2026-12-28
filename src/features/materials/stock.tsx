@@ -11,12 +11,14 @@ import { RowActions } from "@/components/shared/row-actions";
 import { Status } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
+import { unitName } from "@/lib/format";
 import { matches, useFilters } from "@/hooks/use-filters";
 import { useOptions } from "@/hooks/use-options";
 import { projectStock, type StockLine, sum } from "@/lib/books";
+import { t } from "@/i18n";
 import { openModal } from "@/store/modal-store";
 
-export const StockLevel = ({ line }: { line: StockLine }) => (line.low ? <Status tone="danger">Low stock</Status> : line.remaining <= 0 ? <Status tone="neutral">Used up</Status> : <Status tone="positive">In stock</Status>);
+export const StockLevel = ({ line }: { line: StockLine }) => (line.low ? <Status tone="danger">{t("Low stock")}</Status> : line.remaining <= 0 ? <Status tone="neutral">{t("Used up")}</Status> : <Status tone="positive">{t("In stock")}</Status>);
 
 function StockActions({ line }: { line: StockLine }) {
   const { can } = useApp();
@@ -26,9 +28,9 @@ function StockActions({ line }: { line: StockLine }) {
     <RowActions
       label={line.material.name}
       actions={[
-        { label: "Record use", icon: PackageMinus, onSelect: () => openModal("stock", { ...start, type: "usage" }), hidden: !can("materials", "create") || line.remaining <= 0 },
-        { label: "Adjust stock", icon: Scale, onSelect: () => openModal("stock", { ...start, type: "adjustment" }), hidden: !can("materials", "create") },
-        { label: "Buy more", icon: ShoppingCart, onSelect: () => openModal("expense", start), hidden: !can("expenses", "create") },
+        { label: t("Record use"), icon: PackageMinus, onSelect: () => openModal("stock", { ...start, type: "usage" }), hidden: !can("materials", "create") || line.remaining <= 0 },
+        { label: t("Adjust stock"), icon: Scale, onSelect: () => openModal("stock", { ...start, type: "adjustment" }), hidden: !can("materials", "create") },
+        { label: t("Buy more"), icon: ShoppingCart, onSelect: () => openModal("expense", start), hidden: !can("expenses", "create") },
       ]}
     />
   );
@@ -44,7 +46,7 @@ export function StockTable({ lines, hideProject }: { lines: StockLine[]; hidePro
       columns={columns}
       rowId={(line) => line.key}
       initialSort={{ id: hideProject ? "material" : "project", desc: false }}
-      empty={{ title: "No stock recorded", description: "Stock appears when an expense is linked to a material." }}
+      empty={{ title: t("No stock recorded"), description: t("Stock appears when an expense is linked to a material.") }}
       mobile={(line) => (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -54,9 +56,8 @@ export function StockTable({ lines, hideProject }: { lines: StockLine[]; hidePro
             {!hideProject && <p className="text-[0.8125rem] text-muted-foreground">{line.project?.name}</p>}
             <p className="num mt-1 text-[0.8125rem]">
               <strong>
-                {fmt.number(line.remaining)} {line.material.unit.toLowerCase()}
-              </strong>{" "}
-              left of {fmt.number(line.purchased)}
+                {fmt.number(line.remaining)} {unitName(line.material.unit)}
+              </strong>{" "}{t("left of {0}", fmt.number(line.purchased))}
             </p>
             <div className="mt-1.5">
               <StockLevel line={line} />
@@ -73,16 +74,16 @@ function useStockColumns(hideProject?: boolean) {
   const { fmt } = useApp();
   return useMemo<Column<StockLine>[]>(() => {
     const list: (Column<StockLine> | false)[] = [
-      { id: "material", header: "Material", value: (line) => line.material.name, cell: (line) => <Link href={`/materials/${line.material.id}`} className="font-medium underline-offset-3 hover:underline">{line.material.name}</Link> },
-      !hideProject && { id: "project", header: "Project", value: (line) => line.project?.name ?? "" },
-      { id: "unit", header: "Unit", value: (line) => line.material.unit },
-      { id: "purchased", header: "Purchased", align: "right", value: (line) => line.purchased, cell: (line) => fmt.number(line.purchased) },
-      { id: "used", header: "Used", align: "right", value: (line) => line.used, cell: (line) => fmt.number(line.used) },
-      { id: "adjusted", header: "Adjusted", align: "right", value: (line) => line.adjusted, cell: (line) => (line.adjusted > 0 ? "+" : "") + fmt.number(line.adjusted) },
-      { id: "remaining", header: "Remaining", align: "right", value: (line) => line.remaining, cell: (line) => <span className="font-medium">{fmt.number(line.remaining)}</span> },
-      { id: "average", header: "Average price", align: "right", value: (line) => Math.round(line.averagePrice * 100) / 100, cell: (line) => fmt.money(line.averagePrice) },
-      { id: "value", header: "Purchase value", align: "right", value: (line) => line.purchaseValue, cell: (line) => fmt.money(line.purchaseValue) },
-      { id: "level", header: "Level", value: (line) => (line.low ? "Low stock" : line.remaining <= 0 ? "Used up" : "In stock"), cell: (line) => <StockLevel line={line} /> },
+      { id: "material", header: t("Material"), value: (line) => line.material.name, cell: (line) => <Link href={`/materials/${line.material.id}`} className="font-medium underline-offset-3 hover:underline">{line.material.name}</Link> },
+      !hideProject && { id: "project", header: t("Project"), value: (line) => line.project?.name ?? "" },
+      { id: "unit", header: t("Unit"), value: (line) => line.material.unit },
+      { id: "purchased", header: t("Purchased"), align: "right", value: (line) => line.purchased, cell: (line) => fmt.number(line.purchased) },
+      { id: "used", header: t("Used"), align: "right", value: (line) => line.used, cell: (line) => fmt.number(line.used) },
+      { id: "adjusted", header: t("Adjusted"), align: "right", value: (line) => line.adjusted, cell: (line) => (line.adjusted > 0 ? "+" : "") + fmt.number(line.adjusted) },
+      { id: "remaining", header: t("Remaining"), align: "right", value: (line) => line.remaining, cell: (line) => <span className="font-medium">{fmt.number(line.remaining)}</span> },
+      { id: "average", header: t("Average price"), align: "right", value: (line) => Math.round(line.averagePrice * 100) / 100, cell: (line) => fmt.money(line.averagePrice) },
+      { id: "value", header: t("Purchase value"), align: "right", value: (line) => line.purchaseValue, cell: (line) => fmt.money(line.purchaseValue) },
+      { id: "level", header: t("Level"), value: (line) => (line.low ? t("Low stock") : line.remaining <= 0 ? t("Used up") : t("In stock")), cell: (line) => <StockLevel line={line} /> },
       { id: "actions", header: "", cell: (line) => <StockActions line={line} /> },
     ];
     return list.filter((column) => column !== false);
@@ -105,16 +106,16 @@ export function StockPage() {
   return (
     <>
       <PageHeader
-        title="Project stock"
-        description={`What each site has left. Stock on hand is worth ${fmt.compact(sum(lines, (line) => line.remaining * line.averagePrice))} at average purchase price.`}
+        title={t("Project stock")}
+        description={t("What each site has left. Stock on hand is worth {0} at average purchase price.", fmt.compact(sum(lines, (line) => line.remaining * line.averagePrice)))}
         actions={
           can("materials", "create") && (
             <>
               <Button variant="outline" onClick={() => openModal("stock", { type: "adjustment" })}>
-                <Scale /> Adjust stock
+                <Scale />{" "}{t("Adjust stock")}
               </Button>
               <Button onClick={() => openModal("stock", { type: "usage" })}>
-                <PackageMinus /> Record use
+                <PackageMinus />{" "}{t("Record use")}
               </Button>
             </>
           )
@@ -122,10 +123,10 @@ export function StockPage() {
       />
       <Panel flush>
         <div className="border-b p-3">
-          <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder="Search stock" active={active} changed={changed} onReset={reset} actions={can("materials", "export") && <ExportButton filename="project-stock" columns={columns} rows={rows} />}>
-            <FilterSelect label="Project" value={values.project} onChange={(value) => set("project", value)} options={options.projects} />
-            <FilterSelect label="Category" value={values.category} onChange={(value) => set("category", value)} options={asOptions([...new Set(db.materials.map((item) => item.category))])} />
-            <FilterSelect label="Level" value={values.level} onChange={(value) => set("level", value)} options={[{ value: "low", label: "Low stock" }, { value: "ok", label: "Not low" }]} />
+          <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder={t("Search stock")} active={active} changed={changed} onReset={reset} actions={can("materials", "export") && <ExportButton filename="project-stock" columns={columns} rows={rows} />}>
+            <FilterSelect label={t("Project")} value={values.project} onChange={(value) => set("project", value)} options={options.projects} />
+            <FilterSelect label={t("Category")} value={values.category} onChange={(value) => set("category", value)} options={asOptions([...new Set(db.materials.map((item) => item.category))])} />
+            <FilterSelect label={t("Level")} value={values.level} onChange={(value) => set("level", value)} options={[{ value: "low", label: t("Low stock") }, { value: "ok", label: t("Not low") }]} />
           </FilterBar>
         </div>
         <StockTable lines={rows} />

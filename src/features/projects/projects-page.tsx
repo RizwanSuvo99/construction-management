@@ -10,7 +10,7 @@ import { FilterBar, FilterSelect } from "@/components/shared/filter-bar";
 import { BudgetMeter, StageStrip } from "@/components/shared/meters";
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page";
 import { RowActions } from "@/components/shared/row-actions";
-import { ProjectStatusBadge, Status } from "@/components/shared/status";
+import { ProjectStatusBadge, projectStatusLabel, Status } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
 import { asOptions } from "@/components/forms/fields";
 import { PROJECT_STATUSES } from "@/config/constants";
@@ -18,24 +18,25 @@ import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { matches, useFilters } from "@/hooks/use-filters";
 import { type ProjectFigures, sum } from "@/lib/books";
-import { percent, shortLocation } from "@/lib/format";
+import { percent, plural, shortLocation, unitName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { projectService } from "@/services";
+import { t } from "@/i18n";
 import type { Project } from "@/types";
 
 export function useArchiveProject() {
   const { run } = useAction();
   return (project: Project) => {
     if (project.archived) {
-      void run(() => projectService.setArchived(project.id, false), "Project restored");
+      void run(() => projectService.setArchived(project.id, false), t("Project restored"));
       return;
     }
     confirm({
-      title: `Archive ${project.name}?`,
-      description: "It leaves the project list and new-record forms. Its bills and payments still count in every total, and you can restore it at any time.",
-      confirmLabel: "Archive project",
+      title: t("Archive {0}?", project.name),
+      description: t("It leaves the project list and new-record forms. Its bills and payments still count in every total, and you can restore it at any time."),
+      confirmLabel: t("Archive project"),
       destructive: false,
-      success: "Project archived",
+      success: t("Project archived"),
       action: () => projectService.setArchived(project.id, true),
     });
   };
@@ -48,8 +49,8 @@ function ProjectActions({ project }: { project: Project }) {
     <RowActions
       label={project.name}
       actions={[
-        { label: "Edit", icon: Pencil, href: `/projects/${project.id}/edit`, hidden: !can("projects", "edit") },
-        { label: project.archived ? "Restore" : "Archive", icon: project.archived ? ArchiveRestore : Archive, onSelect: () => archive(project), hidden: !can("projects", "delete") },
+        { label: t("Edit"), icon: Pencil, href: `/projects/${project.id}/edit`, hidden: !can("projects", "edit") },
+        { label: project.archived ? t("Restore") : t("Archive"), icon: project.archived ? ArchiveRestore : Archive, onSelect: () => archive(project), hidden: !can("projects", "delete") },
       ]}
     />
   );
@@ -86,20 +87,20 @@ function ProjectCard({ row }: { row: ProjectFigures }) {
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <ProjectStatusBadge status={project.status} />
-          {project.archived && <Status tone="neutral">Archived</Status>}
+          {project.archived && <Status tone="neutral">{t("Archived")}</Status>}
           <span className="num">{project.code}</span>
         </div>
         <dl className="num mt-4 grid gap-3 text-[0.8125rem]">
           <div>
             <div className="mb-1 flex justify-between">
-              <dt className="text-muted-foreground">Built</dt>
+              <dt className="text-muted-foreground">{t("Built")}</dt>
               <dd className="font-medium">{percent(row.progress)}</dd>
             </div>
             <StageStrip stages={row.stages} />
           </div>
           <div>
             <div className="mb-1 flex justify-between">
-              <dt className="text-muted-foreground">Spent of {fmt.compact(row.budget)}</dt>
+              <dt className="text-muted-foreground">{t("Spent of {0}", fmt.compact(row.budget))}</dt>
               <dd className="font-medium">{fmt.compact(row.spent)}</dd>
             </div>
             <BudgetMeter used={row.used} progress={row.progress} />
@@ -131,7 +132,7 @@ export function ProjectsPage() {
     () => [
       {
         id: "name",
-        header: "Project",
+        header: t("Project"),
         value: (row) => row.project.name,
         cell: (row) => (
           <span className="block min-w-48">
@@ -141,39 +142,39 @@ export function ProjectsPage() {
             <span className="num block text-xs text-muted-foreground">{row.project.code}</span>
           </span>
         ),
-        footer: (items) => `${items.length} projects`,
+        footer: (items) => plural(items.length, "project"),
       },
-      { id: "status", header: "Status", value: (row) => row.project.status, cell: (row) => <ProjectStatusBadge status={row.project.status} /> },
-      { id: "type", header: "Type", value: (row) => row.project.type },
-      { id: "location", header: "Location", value: (row) => shortLocation(row.project.location), cell: (row) => <span className="block min-w-32">{shortLocation(row.project.location)}</span> },
-      { id: "land", header: "Land area", align: "right", value: (row) => row.project.land.area, cell: (row) => `${fmt.number(row.project.land.area)} ${row.project.land.unit.toLowerCase()}` },
-      { id: "progress", header: "Progress", value: (row) => Math.round(row.progress), cell: (row) => (<span className="flex w-36 items-center gap-2"><StageStrip stages={row.stages} /><span className="num w-9 shrink-0 text-right">{percent(row.progress)}</span></span>) },
-      { id: "budget", header: "Budget", align: "right", value: (row) => row.budget, cell: (row) => fmt.compact(row.budget), footer: (items) => fmt.compact(sum(items, (row) => row.budget)) },
-      { id: "invested", header: "Invested", align: "right", value: (row) => row.invested, cell: (row) => fmt.compact(row.invested), footer: (items) => fmt.compact(sum(items, (row) => row.invested)) },
-      { id: "spent", header: "Spent", align: "right", value: (row) => row.spent, cell: (row) => fmt.compact(row.spent), footer: (items) => fmt.compact(sum(items, (row) => row.spent)) },
-      { id: "remaining", header: "Remaining", align: "right", value: (row) => row.remaining, cell: (row) => <span className={cn("font-medium", row.remaining < 0 && "text-danger")}>{fmt.compact(row.remaining)}</span>, footer: (items) => fmt.compact(sum(items, (row) => row.remaining)) },
-      { id: "start", header: "Start", value: (row) => row.project.startDate, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.project.startDate)}</span> },
-      { id: "end", header: "Expected completion", value: (row) => row.project.expectedEndDate, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.project.expectedEndDate)}</span> },
+      { id: "status", header: t("Status"), value: (row) => projectStatusLabel(row.project.status), cell: (row) => <ProjectStatusBadge status={row.project.status} /> },
+      { id: "type", header: t("Type"), value: (row) => row.project.type },
+      { id: "location", header: t("Location"), value: (row) => shortLocation(row.project.location), cell: (row) => <span className="block min-w-32">{shortLocation(row.project.location)}</span> },
+      { id: "land", header: t("Land area"), align: "right", value: (row) => row.project.land.area, cell: (row) => `${fmt.number(row.project.land.area)} ${unitName(row.project.land.unit)}` },
+      { id: "progress", header: t("Progress"), value: (row) => Math.round(row.progress), cell: (row) => (<span className="flex w-36 items-center gap-2"><StageStrip stages={row.stages} /><span className="num w-9 shrink-0 text-right">{percent(row.progress)}</span></span>) },
+      { id: "budget", header: t("Budget"), align: "right", value: (row) => row.budget, cell: (row) => fmt.compact(row.budget), footer: (items) => fmt.compact(sum(items, (row) => row.budget)) },
+      { id: "invested", header: t("Invested"), align: "right", value: (row) => row.invested, cell: (row) => fmt.compact(row.invested), footer: (items) => fmt.compact(sum(items, (row) => row.invested)) },
+      { id: "spent", header: t("Spent"), align: "right", value: (row) => row.spent, cell: (row) => fmt.compact(row.spent), footer: (items) => fmt.compact(sum(items, (row) => row.spent)) },
+      { id: "remaining", header: t("Remaining"), align: "right", value: (row) => row.remaining, cell: (row) => <span className={cn("font-medium", row.remaining < 0 && "text-danger")}>{fmt.compact(row.remaining)}</span>, footer: (items) => fmt.compact(sum(items, (row) => row.remaining)) },
+      { id: "start", header: t("Start"), value: (row) => row.project.startDate, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.project.startDate)}</span> },
+      { id: "end", header: t("Expected completion"), value: (row) => row.project.expectedEndDate, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.project.expectedEndDate)}</span> },
       { id: "actions", header: "", cell: (row) => <ProjectActions project={row.project} /> },
     ],
     [fmt],
   );
 
   const empty = {
-    title: all.length ? "No projects match these filters" : "No projects yet",
-    description: all.length ? "Clear a filter to see more." : "Create a project to start recording land, bills and progress.",
+    title: all.length ? t("No projects match these filters") : t("No projects yet"),
+    description: all.length ? t("Clear a filter to see more.") : t("Create a project to start recording land, bills and progress."),
   };
 
   return (
     <>
       <PageHeader
-        title="Projects"
-        description="Land, budget and progress for every site."
+        title={t("Projects")}
+        description={t("Land, budget and progress for every site.")}
         actions={
           can("projects", "create") && (
             <Button asChild>
               <Link href="/projects/new">
-                <Plus /> Create project
+                <Plus />{" "}{t("Create project")}
               </Link>
             </Button>
           )
@@ -184,14 +185,14 @@ export function ProjectsPage() {
           <FilterBar
             search={values.search}
             onSearch={(value) => set("search", value)}
-            searchPlaceholder="Search projects"
+            searchPlaceholder={t("Search projects")}
             active={active}
             changed={changed}
             onReset={reset}
             actions={
               <>
-                <div role="group" aria-label="View" className="flex rounded-lg border border-input bg-card p-0.5">
-                  {([["list", "List view", List], ["grid", "Grid view", LayoutGrid]] as const).map(([key, label, Icon]) => (
+                <div role="group" aria-label={t("View")} className="flex rounded-lg border border-input bg-card p-0.5">
+                  {([["list", t("List view"), List], ["grid", t("Grid view"), LayoutGrid]] as const).map(([key, label, Icon]) => (
                     <button key={key} type="button" aria-label={label} aria-pressed={view === key} onClick={() => setView(key)} className={cn("rounded-md p-1.5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring", view === key && "bg-secondary text-foreground")}>
                       <Icon className="size-3.5" />
                     </button>
@@ -201,9 +202,9 @@ export function ProjectsPage() {
               </>
             }
           >
-            <FilterSelect label="Status" value={values.status} onChange={(value) => set("status", value)} options={PROJECT_STATUSES} className="md:w-34" />
+            <FilterSelect label={t("Status")} value={values.status} onChange={(value) => set("status", value)} options={PROJECT_STATUSES} className="md:w-34" />
             <FilterSelect
-              label="Division"
+              label={t("Division")}
               value={values.division}
               onChange={(value) => {
                 set("division", value);
@@ -212,9 +213,9 @@ export function ProjectsPage() {
               options={asOptions(settings.divisions)}
               className="md:w-36"
             />
-            <FilterSelect label="District" value={values.district} onChange={(value) => set("district", value)} options={asOptions([...new Set(all.filter((row) => !values.division || row.project.location.division === values.division).map((row) => row.project.location.district))].sort())} className="md:w-36" />
-            <FilterSelect label="Type" value={values.type} onChange={(value) => set("type", value)} options={unique((project) => project.type)} className="md:w-34" />
-            <FilterSelect label="Show" value={values.show} onChange={(value) => set("show", value || "current")} options={[{ value: "current", label: "Current" }, { value: "archived", label: "Archived" }, { value: "all", label: "Everything" }]} className="md:w-36" />
+            <FilterSelect label={t("District")} value={values.district} onChange={(value) => set("district", value)} options={asOptions([...new Set(all.filter((row) => !values.division || row.project.location.division === values.division).map((row) => row.project.location.district))].sort())} className="md:w-36" />
+            <FilterSelect label={t("Type")} value={values.type} onChange={(value) => set("type", value)} options={unique((project) => project.type)} className="md:w-34" />
+            <FilterSelect label={t("Show")} value={values.show} onChange={(value) => set("show", value || "current")} options={[{ value: "current", label: t("Current") }, { value: "archived", label: t("Archived") }, { value: "all", label: t("Everything") }]} className="md:w-36" />
           </FilterBar>
         </div>
         {view === "list" && (
@@ -256,7 +257,7 @@ function MobileProject({ row }: { row: ProjectFigures }) {
         <span className="num text-xs font-medium">{percent(row.progress)}</span>
       </div>
       <p className="num mt-2 text-[0.8125rem] text-muted-foreground">
-        {fmt.compact(row.spent)} spent of {fmt.compact(row.budget)}, <span className={row.remaining < 0 ? "text-danger" : "text-foreground"}>{fmt.compact(row.remaining)} left</span>
+        {t("{0} spent of {1},", fmt.compact(row.spent), fmt.compact(row.budget))}{" "}<span className={row.remaining < 0 ? "text-danger" : "text-foreground"}>{t("{0} left", fmt.compact(row.remaining))}</span>
       </p>
     </div>
   );

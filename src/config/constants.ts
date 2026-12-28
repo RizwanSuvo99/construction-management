@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type {
   Designation,
   DocumentType,
@@ -9,10 +10,10 @@ import type {
 } from "@/types";
 
 export const PROJECT_STATUSES: { value: ProjectStatus; label: string }[] = [
-  { value: "planning", label: "Planning" },
-  { value: "active", label: "Active" },
-  { value: "on-hold", label: "On hold" },
-  { value: "completed", label: "Completed" },
+  { value: "planning", label: t("Planning") },
+  { value: "active", label: t("Active") },
+  { value: "on-hold", label: t("On hold") },
+  { value: "completed", label: t("Completed") },
 ];
 
 export const LAND_UNITS: LandUnit[] = ["Decimal", "Katha", "Bigha", "Acre", "Square Feet"];
@@ -27,10 +28,10 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
 ];
 
 export const PAYEE_TYPES: { value: PayeeType; label: string; plural: string }[] = [
-  { value: "supplier", label: "Supplier", plural: "Suppliers" },
-  { value: "laborer", label: "Laborer", plural: "Laborers" },
-  { value: "contractor", label: "Contractor", plural: "Contractors" },
-  { value: "other", label: "Other", plural: "Other expenses" },
+  { value: "supplier", label: t("Supplier"), plural: t("Suppliers") },
+  { value: "laborer", label: t("Laborer"), plural: t("Laborers") },
+  { value: "contractor", label: t("Contractor"), plural: t("Contractors") },
+  { value: "other", label: t("Other"), plural: t("Other expenses") },
 ];
 
 export const DESIGNATIONS: Designation[] = [
@@ -69,6 +70,8 @@ export const MATERIAL_CATEGORIES = [
 ];
 
 export const PERMISSION_ACTIONS: PermissionAction[] = ["view", "create", "edit", "delete", "export"];
+
+export const ACTION_LABELS: Record<PermissionAction, string> = { view: t("View"), create: t("Create"), edit: t("Edit"), delete: t("Delete"), export: t("Export") };
 
 /** Construction sequence, with each stage's share of total physical progress. */
 export const STAGES = [

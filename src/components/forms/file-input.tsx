@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { MAX_UPLOAD_BYTES, toAttachment } from "@/lib/files";
 import { fileSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 import type { Attachment } from "@/types";
 
 interface FileInputProps {
@@ -32,8 +33,8 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
   const add = async (list: FileList | null) => {
     const chosen = [...(list ?? [])].slice(0, multiple ? undefined : 1);
     const usable = chosen.filter((file) => {
-      if (!accepts(accept, file)) toast.error(`${file.name} is not a supported file type.`);
-      else if (file.size > MAX_UPLOAD_BYTES) toast.error(`${file.name} is larger than 15 MB.`);
+      if (!accepts(accept, file)) toast.error(t("{0} is not a supported file type.", file.name));
+      else if (file.size > MAX_UPLOAD_BYTES) toast.error(t("{0} is larger than 15 MB.", file.name));
       else return true;
       return false;
     });
@@ -43,7 +44,7 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
       const files = await Promise.all(usable.map(toAttachment));
       onChange(multiple ? [...value, ...files] : files);
     } catch {
-      toast.error("The file could not be read. Try another one.");
+      toast.error(t("The file could not be read. Try another one."));
     } finally {
       setBusy(false);
     }
@@ -65,10 +66,10 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
             <span className="block truncate">{file.name}</span>
             <span className="block text-xs text-muted-foreground">
               {fileSize(file.size)}
-              {file.url?.startsWith("blob:") && ", kept until you close this tab"}
+              {file.url?.startsWith("blob:") && `, ${t("kept until you close this tab")}`}
             </span>
           </span>
-          <button type="button" aria-label={`Remove ${file.name}`} onClick={() => onChange(value.filter((item) => item.id !== file.id))} className="rounded-sm p-1.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <button type="button" aria-label={t("Remove {0}", file.name)} onClick={() => onChange(value.filter((item) => item.id !== file.id))} className="rounded-sm p-1.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <X className="size-4" />
           </button>
         </div>
@@ -93,7 +94,7 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
           )}
         >
           <Upload className="size-4 shrink-0" aria-hidden />
-          <span>{busy ? "Reading file" : prompt}</span>
+          <span>{busy ? t("Reading file") : prompt}</span>
           <input
             id={id}
             type="file"

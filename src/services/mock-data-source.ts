@@ -1,5 +1,6 @@
 import { createSeedDatabase } from "@/data/seed";
 import type { Database } from "@/types";
+import { t } from "@/i18n";
 import { applyOperations, type DataSource, type Operation, ServiceError } from "./data-source";
 
 const PREFIX = "nirman-ledger:v1:";
@@ -84,7 +85,7 @@ export class MockDataSource implements DataSource {
             // The old value was smaller; if even that fails there is nothing left to restore.
           }
         }
-        throw new ServiceError("Browser storage is full. Remove some uploaded files, or restore the sample data in Settings.");
+        throw new ServiceError(t("Browser storage is full. Remove some uploaded files, or restore the sample data in Settings."));
       }
       // First run with storage blocked: carry on in memory for this visit.
     }

@@ -3,6 +3,7 @@
 import { type LucideIcon, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export interface RowAction {
@@ -20,7 +21,7 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${label}`}>
+        <Button variant="ghost" size="icon-sm" aria-label={t("Actions for {0}", label)}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>

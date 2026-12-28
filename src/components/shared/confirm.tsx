@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { useAction } from "@/hooks/use-action";
 
 interface ConfirmRequest {
@@ -58,7 +59,7 @@ export function ConfirmHost() {
           <AlertDialogDescription>{current.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t("Cancel")}</AlertDialogCancel>
           <Button
             variant={current.destructive === false ? "default" : "destructive"}
             disabled={pending}

@@ -12,10 +12,11 @@ import { cn } from "@/lib/utils";
 import { orUndefined, required } from "@/lib/validation";
 import { categoryService } from "@/services";
 import { closeModal, type ModalProps } from "@/store/modal-store";
+import { t } from "@/i18n";
 import { useApp } from "@/hooks/use-app";
 
 const schema = z.object({
-  name: required("Enter a category name"),
+  name: required(t("Enter a category name")),
   description: z.string(),
   parentId: z.string(),
   icon: z.string(),
@@ -44,24 +45,24 @@ export function CategoryForm({ category, parentId }: ModalProps["category"]) {
 
   const submit = handleSubmit(async (values) => {
     const input = { ...values, parentId: orUndefined(values.parentId) };
-    if (await run(() => categoryService.save(input, category?.id), category ? "Category saved" : "Category created")) closeModal();
+    if (await run(() => categoryService.save(input, category?.id), category ? t("Category saved") : t("Category created"))) closeModal();
   });
 
   return (
-    <FormSheet title={category ? `Edit ${category.name}` : parent ? `New subcategory of ${parent.name}` : "New category"} submitLabel={category ? "Save category" : "Create category"} pending={pending} onSubmit={submit}>
+    <FormSheet title={category ? t("Edit {0}", category.name) : parent ? t("New subcategory of {0}", parent.name) : t("New category")} submitLabel={category ? t("Save category") : t("Create category")} pending={pending} onSubmit={submit}>
       <div className="grid grid-cols-1 gap-4">
-        <TextField control={control} name="name" label="Name" />
-        <TextareaField control={control} name="description" label="Description" optional rows={2} />
-        <SelectField control={control} name="parentId" label="Parent category" optional clearable placeholder="None, this is a main category" options={rootCategories.filter((option) => option.value !== category?.id)} />
+        <TextField control={control} name="name" label={t("Name")} />
+        <TextareaField control={control} name="description" label={t("Description")} optional rows={2} />
+        <SelectField control={control} name="parentId" label={t("Parent category")} optional clearable placeholder={t("None, this is a main category")} options={rootCategories.filter((option) => option.value !== category?.id)} />
         <Controller
           control={control}
           name="icon"
           render={({ field }) => (
             <fieldset>
-              <legend className="mb-1.5 text-[0.8125rem] font-medium">Icon</legend>
+              <legend className="mb-1.5 text-[0.8125rem] font-medium">{t("Icon")}</legend>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(CATEGORY_ICONS).map(([key, Icon]) => (
-                  <button key={key} type="button" aria-label={`${key} icon`} aria-pressed={field.value === key} onClick={() => field.onChange(key)} className={cn("flex size-9 items-center justify-center rounded-md border bg-card text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/40", field.value === key && "border-primary ring-1 ring-primary")} style={field.value === key ? { color } : undefined}>
+                  <button key={key} type="button" aria-label={t("{0} icon", key)} aria-pressed={field.value === key} onClick={() => field.onChange(key)} className={cn("flex size-9 items-center justify-center rounded-md border bg-card text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/40", field.value === key && "border-primary ring-1 ring-primary")} style={field.value === key ? { color } : undefined}>
                     <Icon className="size-4.5" />
                   </button>
                 ))}
@@ -74,16 +75,16 @@ export function CategoryForm({ category, parentId }: ModalProps["category"]) {
           name="color"
           render={({ field }) => (
             <fieldset>
-              <legend className="mb-1.5 text-[0.8125rem] font-medium">Color</legend>
+              <legend className="mb-1.5 text-[0.8125rem] font-medium">{t("Color")}</legend>
               <div className="flex flex-wrap gap-2">
                 {CATEGORY_COLORS.map((value, index) => (
-                  <button key={value} type="button" aria-label={`Color ${index + 1}`} aria-pressed={field.value === value} onClick={() => field.onChange(value)} className={cn("size-7 rounded-md outline-offset-2 outline-transparent focus-visible:outline-2 focus-visible:outline-ring", field.value === value && "outline-2 outline-foreground")} style={{ backgroundColor: value }} />
+                  <button key={value} type="button" aria-label={t("Color {0}", index + 1)} aria-pressed={field.value === value} onClick={() => field.onChange(value)} className={cn("size-7 rounded-md outline-offset-2 outline-transparent focus-visible:outline-2 focus-visible:outline-ring", field.value === value && "outline-2 outline-foreground")} style={{ backgroundColor: value }} />
                 ))}
               </div>
             </fieldset>
           )}
         />
-        <SwitchField control={control} name="active" label="Available for new expenses" hint="Turning this off keeps past bills but hides the category from forms." className="rounded-md border p-3" />
+        <SwitchField control={control} name="active" label={t("Available for new expenses")} hint={t("Turning this off keeps past bills but hides the category from forms.")} className="rounded-md border p-3" />
       </div>
     </FormSheet>
   );

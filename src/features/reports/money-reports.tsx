@@ -6,6 +6,7 @@ import { useApp } from "@/hooks/use-app";
 import { groupBy, type MonthTotal, share, sum, totalsByCategory, totalsByMonth } from "@/lib/books";
 import { monthLabel } from "@/lib/dates";
 import { countColumn, moneyColumn, shareColumn } from "./columns";
+import { digits, t } from "@/i18n";
 import { ReportView, useReportFilters } from "./report-view";
 
 export function CategoryReport() {
@@ -18,19 +19,19 @@ export function CategoryReport() {
     <ReportView<Row>
       slug="category-expenses"
       filters={bar}
-      chartTitle="Largest categories"
+      chartTitle={t("Largest categories")}
       chart={<RankedBars className="lg:grid-cols-2 lg:gap-x-10" items={rows.slice(0, 10).map((row) => ({ id: row.category.id, label: row.category.name, value: row.amount, display: fmt.compact(row.amount), icon: <CategoryIcon icon={row.category.icon} color={row.category.color} className="size-5" /> }))} />}
       rows={rows}
       rowId={(row) => row.category.id}
       rowHref={(row) => `/expenses/categories/${row.category.id}`}
       initialSort={{ id: "amount", desc: true }}
       columns={[
-        { id: "category", header: "Category", value: (row) => row.category.name, cell: (row) => <span className="font-medium">{row.category.name}</span>, footer: () => "Total" },
-        countColumn("bills", "Bills", (row) => row.bills),
-        moneyColumn(fmt, "amount", "Expenses", (row) => row.amount, true),
-        shareColumn("share", "Share", (row) => share(row.amount, total)),
-        moneyColumn(fmt, "paid", "Paid", (row) => row.paid),
-        moneyColumn(fmt, "due", "Outstanding", (row) => row.due),
+        { id: "category", header: t("Category"), value: (row) => row.category.name, cell: (row) => <span className="font-medium">{row.category.name}</span>, footer: () => t("Total") },
+        countColumn("bills", t("Bills"), (row) => row.bills),
+        moneyColumn(fmt, "amount", t("Expenses"), (row) => row.amount, true),
+        shareColumn("share", t("Share"), (row) => share(row.amount, total)),
+        moneyColumn(fmt, "paid", t("Paid"), (row) => row.paid),
+        moneyColumn(fmt, "due", t("Outstanding"), (row) => row.due),
       ]}
     />
   );
@@ -53,19 +54,19 @@ export function SupplierReport() {
     <ReportView<Row>
       slug="supplier-purchases"
       filters={bar}
-      chartTitle="Purchases by supplier"
+      chartTitle={t("Purchases by supplier")}
       chart={<RankedBars className="lg:grid-cols-2 lg:gap-x-10" items={[...rows].sort((a, b) => b.amount - a.amount).slice(0, 10).map((row) => ({ id: row.id, label: row.name, value: row.amount, display: fmt.compact(row.amount) }))} />}
       rows={rows}
       rowId={(row) => row.id}
       rowHref={(row) => `/suppliers/${row.id}`}
       initialSort={{ id: "amount", desc: true }}
       columns={[
-        { id: "name", header: "Supplier", value: (row) => row.name, cell: (row) => <span className="font-medium">{row.name}</span>, footer: () => "Total" },
-        countColumn("projects", "Projects", (row) => row.projects, false),
-        countColumn("bills", "Bills", (row) => row.bills),
-        moneyColumn(fmt, "amount", "Purchases", (row) => row.amount, true),
-        moneyColumn(fmt, "paid", "Paid", (row) => row.paid),
-        moneyColumn(fmt, "due", "Outstanding", (row) => row.due),
+        { id: "name", header: t("Supplier"), value: (row) => row.name, cell: (row) => <span className="font-medium">{row.name}</span>, footer: () => t("Total") },
+        countColumn("projects", t("Projects"), (row) => row.projects, false),
+        countColumn("bills", t("Bills"), (row) => row.bills),
+        moneyColumn(fmt, "amount", t("Purchases"), (row) => row.amount, true),
+        moneyColumn(fmt, "paid", t("Paid"), (row) => row.paid),
+        moneyColumn(fmt, "due", t("Outstanding"), (row) => row.due),
       ]}
     />
   );
@@ -82,22 +83,22 @@ export function MonthlyReport() {
       filters={bar}
       facts={
         highest && [
-          { label: "Total expenses", value: fmt.compact(sum(rows, (row) => row.spent)) },
-          { label: "Average per month", value: fmt.compact(sum(rows, (row) => row.spent) / rows.length) },
-          { label: "Highest month", value: monthLabel(highest.month, true), note: fmt.compact(highest.spent) },
+          { label: t("Total expenses"), value: fmt.compact(sum(rows, (row) => row.spent)) },
+          { label: t("Average per month"), value: fmt.compact(sum(rows, (row) => row.spent) / rows.length) },
+          { label: t("Highest month"), value: monthLabel(highest.month, true), note: fmt.compact(highest.spent) },
         ]
       }
-      chartTitle="Investment, expenses and payments"
-      chart={<ColumnChart label="Monthly investment, expenses and payments" data={rows.map((row) => ({ ...row, label: monthLabel(row.month) }))} series={[SERIES.invested, SERIES.spent, SERIES.paid]} height={260} />}
+      chartTitle={t("Investment, expenses and payments")}
+      chart={<ColumnChart label={t("Monthly investment, expenses and payments")} data={rows.map((row) => ({ ...row, label: monthLabel(row.month) }))} series={[SERIES.invested, SERIES.spent, SERIES.paid]} height={260} />}
       rows={rows}
       rowId={(row) => row.month}
       initialSort={{ id: "month", desc: true }}
       columns={[
-        { id: "month", header: "Month", value: (row) => row.month, cell: (row) => <span className="font-medium">{monthLabel(row.month, true)}</span>, footer: () => "Total" },
-        moneyColumn(fmt, "invested", "Invested", (row) => row.invested),
-        moneyColumn(fmt, "spent", "Expenses", (row) => row.spent, true),
-        moneyColumn(fmt, "paid", "Paid", (row) => row.paid),
-        moneyColumn(fmt, "net", "Cash change", (row) => row.invested - row.paid),
+        { id: "month", header: t("Month"), value: (row) => row.month, cell: (row) => <span className="font-medium">{monthLabel(row.month, true)}</span>, footer: () => t("Total") },
+        moneyColumn(fmt, "invested", t("Invested"), (row) => row.invested),
+        moneyColumn(fmt, "spent", t("Expenses"), (row) => row.spent, true),
+        moneyColumn(fmt, "paid", t("Paid"), (row) => row.paid),
+        moneyColumn(fmt, "net", t("Cash change"), (row) => row.invested - row.paid),
       ]}
     />
   );
@@ -121,19 +122,19 @@ export function YearlyReport() {
     <ReportView<Row>
       slug="yearly-financials"
       filters={bar}
-      chartTitle="Year by year"
-      chart={<ColumnChart label="Yearly investment, expenses and payments" data={rows.map((row) => ({ ...row, label: row.year }))} series={[SERIES.invested, SERIES.spent, SERIES.paid]} height={240} />}
+      chartTitle={t("Year by year")}
+      chart={<ColumnChart label={t("Yearly investment, expenses and payments")} data={rows.map((row) => ({ ...row, label: digits(row.year) }))} series={[SERIES.invested, SERIES.spent, SERIES.paid]} height={240} />}
       rows={rows}
       rowId={(row) => row.year}
       initialSort={{ id: "year", desc: true }}
       columns={[
-        { id: "year", header: "Year", value: (row) => row.year, cell: (row) => <span className="font-medium">{row.year}</span>, footer: () => "Total" },
-        moneyColumn(fmt, "invested", "Invested", (row) => row.invested),
-        moneyColumn(fmt, "spent", "Expenses", (row) => row.spent),
-        moneyColumn(fmt, "paid", "Paid", (row) => row.paid),
+        { id: "year", header: t("Year"), value: (row) => row.year, cell: (row) => <span className="font-medium">{digits(row.year)}</span>, footer: () => t("Total") },
+        moneyColumn(fmt, "invested", t("Invested"), (row) => row.invested),
+        moneyColumn(fmt, "spent", t("Expenses"), (row) => row.spent),
+        moneyColumn(fmt, "paid", t("Paid"), (row) => row.paid),
         // Balances are positions at year end, so adding them up would mean nothing.
-        { ...moneyColumn<Row>(fmt, "closing", "Closing cash", (row) => row.closing, true), footer: undefined },
-        { ...moneyColumn<Row>(fmt, "owed", "Owed at year end", (row) => row.owed), footer: undefined },
+        { ...moneyColumn<Row>(fmt, "closing", t("Closing cash"), (row) => row.closing, true), footer: undefined },
+        { ...moneyColumn<Row>(fmt, "owed", t("Owed at year end"), (row) => row.owed), footer: undefined },
       ]}
     />
   );

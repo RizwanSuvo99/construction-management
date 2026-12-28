@@ -2,6 +2,7 @@ import { sum } from "@/lib/books";
 import { commit, getDb } from "@/store/database-store";
 import type { InventoryTransaction, Material, Supplier } from "@/types";
 import { ServiceError } from "./data-source";
+import { t } from "@/i18n";
 import { assertCan, findOrFail, logEntry, newId } from "./shared";
 
 export type MaterialInput = Omit<Material, "id">;
@@ -27,7 +28,7 @@ export const materialService = {
     assertCan("materials", "delete");
     const { materials, inventory } = getDb();
     const record = findOrFail(materials, id, "material");
-    if (inventory.some((row) => row.materialId === id)) throw new ServiceError(`${record.name} has stock history, so it cannot be deleted.`);
+    if (inventory.some((row) => row.materialId === id)) throw new ServiceError(t("{0} has stock history, so it cannot be deleted.", record.name));
     await commit([
       { type: "delete", collection: "materials", id },
       logEntry({ action: "deleted", module: "materials", record: record.name, description: "Removed a material from the catalog" }),
@@ -41,7 +42,7 @@ export const materialService = {
     const quantity = input.type === "usage" ? -Math.abs(input.quantity) : input.quantity;
     const onHand = stockOnHand(input.materialId, input.projectId);
     if (onHand + quantity < -0.001) {
-      throw new ServiceError(`Only ${onHand} ${material.unit.toLowerCase()} of ${material.name} is in stock at this project.`);
+      throw new ServiceError(t("Only {0} {1} of {2} is in stock at this project.", onHand, material.unit.toLowerCase(), material.name));
     }
     await commit([
       { type: "put", collection: "inventory", record: { ...input, quantity, id: newId("stk") } },
@@ -59,9 +60,9 @@ export const materialService = {
     assertCan("materials", "delete");
     const { inventory, materials } = getDb();
     const record = findOrFail(inventory, id, "stock movement");
-    if (record.expenseId) throw new ServiceError("This purchase belongs to a bill. Edit or delete the bill instead.");
+    if (record.expenseId) throw new ServiceError(t("This purchase belongs to a bill. Edit or delete the bill instead."));
     if (record.quantity > 0 && stockOnHand(record.materialId, record.projectId) - record.quantity < -0.001) {
-      throw new ServiceError("Later usage depends on this stock, so it cannot be removed.");
+      throw new ServiceError(t("Later usage depends on this stock, so it cannot be removed."));
     }
     await commit([
       { type: "delete", collection: "inventory", id },
@@ -91,7 +92,7 @@ export const supplierService = {
     assertCan("suppliers", "delete");
     const { suppliers, expenses } = getDb();
     const record = findOrFail(suppliers, id, "supplier");
-    if (expenses.some((row) => row.supplierId === id)) throw new ServiceError(`${record.company} has bills on record, so it cannot be deleted.`);
+    if (expenses.some((row) => row.supplierId === id)) throw new ServiceError(t("{0} has bills on record, so it cannot be deleted.", record.company));
     await commit([
       { type: "delete", collection: "suppliers", id },
       logEntry({ action: "deleted", module: "suppliers", record: record.company, description: "Deleted a supplier" }),

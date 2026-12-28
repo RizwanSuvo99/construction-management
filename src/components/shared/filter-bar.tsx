@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type DateRange, RANGE_LABELS, type RangePreset, presetRange } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 import { Combobox, type Option } from "./combobox";
 
 /** One row of filters above whatever it scopes. On phones the selects fold behind a button. */
 export function FilterBar({
   search,
   onSearch,
-  searchPlaceholder = "Search",
+  searchPlaceholder = t("Search"),
   active = 0,
   changed,
   onReset,
@@ -39,7 +40,7 @@ export function FilterBar({
       )}
       {children && (
         <Button variant="outline" className="md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <SlidersHorizontal /> Filters{active > 0 && ` (${active})`}
+          <SlidersHorizontal />{" "}{active > 0 ? t("Filters ({0})", active) : t("Filters")}
         </Button>
       )}
       {children && (
@@ -47,7 +48,7 @@ export function FilterBar({
       )}
       {changed && onReset && (
         <Button variant="ghost" onClick={onReset}>
-          Clear filters
+          {t("Clear filters")}
         </Button>
       )}
       {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
@@ -81,7 +82,7 @@ export function PeriodFilter({ state, onChange }: { state: PeriodState; onChange
   return (
     <>
       <Combobox
-        label="Period"
+        label={t("Period")}
         value={state.preset}
         onChange={(preset) => onChange({ ...state, preset: preset as RangePreset })}
         options={PRESETS.map((value) => ({ value, label: RANGE_LABELS[value] }))}
@@ -89,9 +90,9 @@ export function PeriodFilter({ state, onChange }: { state: PeriodState; onChange
       />
       {state.preset === "custom" && (
         <div className="col-span-2 flex items-center gap-1.5">
-          <Input type="date" aria-label="From date" value={state.custom.from ?? ""} max={state.custom.to} onChange={(event) => onChange({ ...state, custom: { ...state.custom, from: event.target.value || undefined } })} />
-          <span className="text-muted-foreground">to</span>
-          <Input type="date" aria-label="To date" value={state.custom.to ?? ""} min={state.custom.from} onChange={(event) => onChange({ ...state, custom: { ...state.custom, to: event.target.value || undefined } })} />
+          <Input type="date" aria-label={t("From date")} value={state.custom.from ?? ""} max={state.custom.to} onChange={(event) => onChange({ ...state, custom: { ...state.custom, from: event.target.value || undefined } })} />
+          <span className="text-muted-foreground">{t("to")}</span>
+          <Input type="date" aria-label={t("To date")} value={state.custom.to ?? ""} min={state.custom.from} onChange={(event) => onChange({ ...state, custom: { ...state.custom, to: event.target.value || undefined } })} />
         </div>
       )}
     </>

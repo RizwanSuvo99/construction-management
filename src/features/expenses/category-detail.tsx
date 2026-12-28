@@ -8,8 +8,9 @@ import { NotFound } from "@/components/shared/not-found";
 import { FigureStrip, PageHeader, Panel } from "@/components/shared/page";
 import { useApp } from "@/hooks/use-app";
 import { type Bill, groupBy, inCategory, sum } from "@/lib/books";
-import { plural } from "@/lib/format";
+import { plural, unitName } from "@/lib/format";
 import type { ExpenseCategory } from "@/types";
+import { t } from "@/i18n";
 import { AddExpenseButton, ExpenseTable } from "./expense-table";
 
 /** Totals for one category, with the average rate when all bills share a unit. */
@@ -18,17 +19,17 @@ export function CategoryFigures({ bills, budget }: { bills: Bill[]; budget?: num
   const amount = sum(bills, (bill) => bill.amount);
   const units = new Set(bills.map((bill) => bill.unit));
   const quantity = sum(bills, (bill) => bill.quantity);
-  const unit = [...units][0]?.toLowerCase();
+  const unit = unitName([...units][0]);
   return (
     <FigureStrip
       className="mb-4"
       items={[
-        { label: "Total spent", value: fmt.money(amount), note: budget ? `${((amount / budget) * 100).toFixed(1)}% of project budget` : plural(bills.length, "bill") },
-        { label: "Paid", value: fmt.money(sum(bills, (bill) => bill.paid)) },
-        { label: "Due", value: fmt.money(sum(bills, (bill) => bill.due)) },
+        { label: t("Total spent"), value: fmt.money(amount), note: budget ? t("{0}% of project budget", ((amount / budget) * 100).toFixed(1)) : plural(bills.length, "bill") },
+        { label: t("Paid"), value: fmt.money(sum(bills, (bill) => bill.paid)) },
+        { label: t("Due"), value: fmt.money(sum(bills, (bill) => bill.due)) },
         units.size === 1
-          ? { label: "Quantity bought", value: `${fmt.number(quantity)} ${unit}`, note: `Average ${fmt.money(amount / quantity)} per ${unit}` }
-          : { label: "Bills", value: bills.length, note: bills.length ? "In mixed units" : undefined },
+          ? { label: t("Quantity bought"), value: `${fmt.number(quantity)} ${unit}`, note: t("Average {0} per {1}", fmt.money(amount / quantity), unit) }
+          : { label: t("Bills"), value: bills.length, note: bills.length ? t("In mixed units") : undefined },
       ]}
     />
   );
@@ -45,7 +46,7 @@ export function CategoryDetail() {
   const { categoryId } = useParams<{ categoryId: string }>();
   const { books, fmt } = useApp();
   const category = books.categories.get(categoryId);
-  if (!category) return <NotFound what="category" href="/expenses/categories" back="All categories" />;
+  if (!category) return <NotFound what={t("category")} href="/expenses/categories" back={t("All categories")} />;
   const bills = books.bills.filter((bill) => inCategory(bill, category.id));
   const byProject = [...groupBy(bills, (bill) => bill.projectId).values()]
     .map((group) => ({ id: group[0].projectId, label: group[0].project.name, value: sum(group, (bill) => bill.amount), note: plural(group.length, "bill") }))
@@ -53,10 +54,10 @@ export function CategoryDetail() {
 
   return (
     <>
-      <PageHeader title={<CategoryTitle category={category}>{category.name} expenses</CategoryTitle>} description={category.description} actions={<AddExpenseButton categoryId={category.id} label={`Add ${category.name.toLowerCase()} expense`} />} />
+      <PageHeader title={<CategoryTitle category={category}>{t("{0} expenses", category.name)}</CategoryTitle>} description={category.description} actions={<AddExpenseButton categoryId={category.id} label={t("Add {0} expense", category.name.toLowerCase())} />} />
       <CategoryFigures bills={bills} />
       {byProject.length > 0 && (
-        <Panel title="By project" description="Open a project to see only its bills in this category." className="mb-4">
+        <Panel title={t("By project")} description={t("Open a project to see only its bills in this category.")} className="mb-4">
           <RankedBars
             className="lg:grid-cols-2 lg:gap-x-10"
             items={byProject.map((item) => ({ ...item, display: fmt.money(item.value) }))}

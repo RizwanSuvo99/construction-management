@@ -1,6 +1,7 @@
 import { commit, getDb, resetDatabase } from "@/store/database-store";
 import type { Settings, User } from "@/types";
 import { ServiceError } from "./data-source";
+import { t } from "@/i18n";
 import { assertCan, logEntry } from "./shared";
 
 export const settingsService = {
@@ -22,7 +23,7 @@ export const settingsService = {
   /** Stands in for signing in as someone else until there is an authentication server. */
   async switchUser(userId: string): Promise<void> {
     const { users, settings } = getDb();
-    if (!users.some((user) => user.id === userId && user.active)) throw new ServiceError("That user is not active.");
+    if (!users.some((user) => user.id === userId && user.active)) throw new ServiceError(t("That user is not active."));
     await commit([{ type: "settings", settings: { ...settings, currentUserId: userId } }]);
   },
 
@@ -30,9 +31,9 @@ export const settingsService = {
   async updateProfile(patch: Pick<User, "name" | "email" | "phone" | "photo">): Promise<void> {
     const { users, settings } = getDb();
     const user = users.find((row) => row.id === settings.currentUserId);
-    if (!user) throw new ServiceError("Your user record no longer exists.");
+    if (!user) throw new ServiceError(t("Your user record no longer exists."));
     if (users.some((row) => row.id !== user.id && row.email.toLowerCase() === patch.email.toLowerCase())) {
-      throw new ServiceError(`${patch.email} already belongs to another user.`);
+      throw new ServiceError(t("{0} already belongs to another user.", patch.email));
     }
     await commit([{ type: "put", collection: "users", record: { ...user, ...patch } }]);
   },

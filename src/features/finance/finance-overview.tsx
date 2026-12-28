@@ -11,6 +11,7 @@ import { type ProjectFigures, sum, totalFigures, totalsByMonth, upcomingBills } 
 import { monthLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { AddInvestmentButton } from "./investments";
+import { t } from "@/i18n";
 import { DueList } from "./due-list";
 
 export function FinanceOverview() {
@@ -31,38 +32,38 @@ export function FinanceOverview() {
       footer: (rows) => fmt.money(sum(rows, pick)),
     });
     return [
-      { id: "project", header: "Project", value: (row) => row.project.name, cell: (row) => <Link href={`/projects/${row.project.id}/payments`} className="font-medium underline-offset-3 hover:underline">{row.project.name}</Link>, footer: () => "Total" },
-      money("invested", "Invested", (row) => row.invested),
-      money("spent", "Expenses", (row) => row.spent),
-      money("paid", "Paid", (row) => row.paid),
-      money("outstanding", "Outstanding", (row) => row.outstanding),
-      money("available", "Available funds", (row) => row.available, true),
+      { id: "project", header: t("Project"), value: (row) => row.project.name, cell: (row) => <Link href={`/projects/${row.project.id}/payments`} className="font-medium underline-offset-3 hover:underline">{row.project.name}</Link>, footer: () => t("Total") },
+      money("invested", t("Invested"), (row) => row.invested),
+      money("spent", t("Expenses"), (row) => row.spent),
+      money("paid", t("Paid"), (row) => row.paid),
+      money("outstanding", t("Outstanding"), (row) => row.outstanding),
+      money("available", t("Available funds"), (row) => row.available, true),
     ];
   }, [fmt]);
 
   return (
     <>
-      <PageHeader title="Financial overview" description="Where the money came from, what it was spent on, and what is left." actions={<AddInvestmentButton />} />
+      <PageHeader title={t("Financial overview")} description={t("Where the money came from, what it was spent on, and what is left.")} actions={<AddInvestmentButton />} />
       <FigureStrip
         className="mb-4"
         items={[
-          { label: "Total project investment", value: fmt.compact(totals.invested), note: "Capital received" },
-          { label: "Total land investment", value: fmt.compact(totals.landInvested), note: "Part of the above" },
-          { label: "Total construction expenses", value: fmt.compact(constructionSpent), note: "Bills other than land" },
-          { label: "Total paid amount", value: fmt.compact(totals.paid), note: `Of ${fmt.compact(totals.spent)} billed` },
-          { label: "Total outstanding amount", value: fmt.compact(totals.outstanding), note: "Billed, not yet paid" },
-          { label: "Total available funds", value: fmt.compact(totals.available), note: "Invested minus paid", tone: totals.available < 0 ? "danger" : "positive" },
+          { label: t("Total project investment"), value: fmt.compact(totals.invested), note: t("Capital received") },
+          { label: t("Total land investment"), value: fmt.compact(totals.landInvested), note: t("Part of the above") },
+          { label: t("Total construction expenses"), value: fmt.compact(constructionSpent), note: t("Bills other than land") },
+          { label: t("Total paid amount"), value: fmt.compact(totals.paid), note: t("Of {0} billed", fmt.compact(totals.spent)) },
+          { label: t("Total outstanding amount"), value: fmt.compact(totals.outstanding), note: t("Billed, not yet paid") },
+          { label: t("Total available funds"), value: fmt.compact(totals.available), note: t("Invested minus paid"), tone: totals.available < 0 ? "danger" : "positive" },
         ]}
       />
       <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title="Money in and out by month" description="Investments received against payments made.">
-          <TrendChart label="Monthly investments and payments" data={months} series={[SERIES.invested, SERIES.paid]} height={260} />
+        <Panel title={t("Money in and out by month")} description={t("Investments received against payments made.")}>
+          <TrendChart label={t("Monthly investments and payments")} data={months} series={[SERIES.invested, SERIES.paid]} height={260} />
         </Panel>
-        <Panel title="Next payments due" flush action={<Link href="/finance/payments" className="text-[0.8125rem] font-medium text-primary underline-offset-3 hover:underline">All payments</Link>}>
+        <Panel title={t("Next payments due")} flush action={<Link href="/finance/payments" className="text-[0.8125rem] font-medium text-primary underline-offset-3 hover:underline">{t("All payments")}</Link>}>
           <DueList bills={upcomingBills(books.bills).slice(0, 6)} />
         </Panel>
       </div>
-      <Panel title="Position by project" description="Available funds are cash still held: investment minus payments. Outstanding bills will come out of it." flush>
+      <Panel title={t("Position by project")} description={t("Available funds are cash still held: investment minus payments. Outstanding bills will come out of it.")} flush>
         <DataTable
           rows={figures}
           columns={columns}
@@ -75,7 +76,7 @@ export function FinanceOverview() {
                 {row.project.name}
               </Link>
               <dl className="num mt-1.5 grid grid-cols-3 gap-2 text-[0.8125rem]">
-                {[["Invested", row.invested], ["Paid", row.paid], ["Available", row.available]].map(([label, value]) => (
+                {[[t("Invested"), row.invested], [t("Paid"), row.paid], [t("Available"), row.available]].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-xs text-muted-foreground">{label}</dt>
                     <dd className="font-medium">{fmt.compact(Number(value))}</dd>

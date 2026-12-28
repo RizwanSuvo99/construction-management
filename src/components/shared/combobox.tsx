@@ -4,6 +4,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useState } from "react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export interface Option {
@@ -29,7 +30,7 @@ export interface ComboboxProps {
   className?: string;
 }
 
-export function Combobox({ value, onChange, options, placeholder = "Select", prefix, label, clearable, disabled, invalid, id, describedBy, className }: ComboboxProps) {
+export function Combobox({ value, onChange, options, placeholder = t("Select"), prefix, label, clearable, disabled, invalid, id, describedBy, className }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
   const canClear = clearable && !!selected && !disabled;
@@ -59,9 +60,9 @@ export function Combobox({ value, onChange, options, placeholder = "Select", pre
         </PopoverTrigger>
         <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-56 gap-0 p-0">
           <Command>
-            {options.length > 7 && <CommandInput placeholder="Type to search" />}
+            {options.length > 7 && <CommandInput placeholder={t("Type to search")} />}
             <CommandList className="max-h-64">
-              <CommandEmpty>Nothing matches.</CommandEmpty>
+              <CommandEmpty>{t("Nothing matches.")}</CommandEmpty>
               <CommandGroup>
                 {options.map((option) => (
                   <CommandItem
@@ -87,7 +88,7 @@ export function Combobox({ value, onChange, options, placeholder = "Select", pre
         </PopoverContent>
       </Popover>
       {canClear && (
-        <button type="button" onClick={() => onChange("")} aria-label={`Clear ${prefix ?? "selection"}`} className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" onClick={() => onChange("")} aria-label={t("Clear {0}", prefix ?? t("selection"))} className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-3.5" />
         </button>
       )}

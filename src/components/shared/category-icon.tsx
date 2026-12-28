@@ -58,7 +58,7 @@ export function CategoryIcon({ icon, color, className }: { icon: string; color: 
     <span
       aria-hidden
       className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-sm", className)}
-      style={{ color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
+      style={{ color: `color-mix(in oklab, ${color} var(--swatch-strength), white)`, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
     >
       <Icon className="size-[58%]" strokeWidth={2} />
     </span>

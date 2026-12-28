@@ -15,17 +15,18 @@ import { toISODate, today } from "@/lib/dates";
 import { files, isoDate, method, nonNegative, orUndefined, phone, positive, required } from "@/lib/validation";
 import { employeeService } from "@/services";
 import { closeModal, type ModalProps } from "@/store/modal-store";
+import { t } from "@/i18n";
 import type { AttendanceRecord, Designation, EmploymentStatus, WageType } from "@/types";
 
 const employeeSchema = z.object({
-  name: required("Enter a name"),
+  name: required(t("Enter a name")),
   phone,
-  address: required("Enter an address"),
-  designation: z.custom<Designation>((value) => !!value, "Choose a designation"),
+  address: required(t("Enter an address")),
+  designation: z.custom<Designation>((value) => !!value, t("Choose a designation")),
   projectId: z.string(),
   joiningDate: isoDate(),
   wageType: z.custom<WageType>(),
-  wage: positive("Enter a salary or wage above 0"),
+  wage: positive(t("Enter a salary or wage above 0")),
   status: z.custom<EmploymentStatus>(),
   photo: files,
 });
@@ -53,21 +54,21 @@ export function EmployeeForm({ employee, projectId }: ModalProps["employee"]) {
   const wageType = useWatch({ control, name: "wageType" });
   const submit = handleSubmit(async ({ photo, projectId: assigned, ...values }) => {
     const input = { ...values, projectId: orUndefined(assigned), photo: photo[0] };
-    if (await run(() => employeeService.save(input, employee?.id), employee ? "Employee saved" : "Employee added")) closeModal();
+    if (await run(() => employeeService.save(input, employee?.id), employee ? t("Employee saved") : t("Employee added"))) closeModal();
   });
   return (
-    <FormSheet title={employee ? `Edit ${employee.name}` : "Add employee"} description={employee ? `Employee ID ${employee.code}` : "The employee ID is assigned when you save."} submitLabel={employee ? "Save employee" : "Add employee"} pending={pending} onSubmit={submit}>
+    <FormSheet title={employee ? t("Edit {0}", employee.name) : t("Add employee")} description={employee ? t("Employee ID {0}", employee.code) : t("The employee ID is assigned when you save.")} submitLabel={employee ? t("Save employee") : t("Add employee")} pending={pending} onSubmit={submit}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField control={control} name="name" label="Employee name" />
-        <TextField control={control} name="phone" label="Phone number" type="tel" placeholder="01711-000000" />
-        <TextareaField control={control} name="address" label="Address" rows={2} className="sm:col-span-2" />
-        <SelectField control={control} name="designation" label="Designation" options={asOptions(DESIGNATIONS)} />
-        <SelectField control={control} name="projectId" label="Assigned project" optional clearable placeholder="Not assigned" options={options.openProjects} />
-        <SelectField control={control} name="wageType" label="Paid" options={[{ value: "daily", label: "Daily wage" }, { value: "monthly", label: "Monthly salary" }]} />
-        <NumberField control={control} name="wage" label={wageType === "monthly" ? "Salary per month" : "Wage per day"} suffix={settings.currency.code} />
-        <TextField control={control} name="joiningDate" label="Joining date" type="date" />
-        <SelectField control={control} name="status" label="Employment status" options={[{ value: "active", label: "Active" }, { value: "on-leave", label: "On leave" }, { value: "inactive", label: "Inactive" }]} />
-        <FileField control={control} name="photo" label="Profile photo" optional accept={IMAGE_TYPES} prompt="Choose or drop a photo" className="sm:col-span-2" />
+        <TextField control={control} name="name" label={t("Employee name")} />
+        <TextField control={control} name="phone" label={t("Phone number")} type="tel" placeholder="01711-000000" />
+        <TextareaField control={control} name="address" label={t("Address")} rows={2} className="sm:col-span-2" />
+        <SelectField control={control} name="designation" label={t("Designation")} options={asOptions(DESIGNATIONS)} />
+        <SelectField control={control} name="projectId" label={t("Assigned project")} optional clearable placeholder={t("Not assigned")} options={options.openProjects} />
+        <SelectField control={control} name="wageType" label={t("Paid")} options={[{ value: "daily", label: t("Daily wage") }, { value: "monthly", label: t("Monthly salary") }]} />
+        <NumberField control={control} name="wage" label={wageType === "monthly" ? t("Salary per month") : t("Wage per day")} suffix={settings.currency.code} />
+        <TextField control={control} name="joiningDate" label={t("Joining date")} type="date" />
+        <SelectField control={control} name="status" label={t("Employment status")} options={[{ value: "active", label: t("Active") }, { value: "on-leave", label: t("On leave") }, { value: "inactive", label: t("Inactive") }]} />
+        <FileField control={control} name="photo" label={t("Profile photo")} optional accept={IMAGE_TYPES} prompt={t("Choose or drop a photo")} className="sm:col-span-2" />
       </div>
     </FormSheet>
   );
@@ -78,16 +79,16 @@ export const daysWorked = (records: AttendanceRecord[]) => sum(records, (record)
 
 const wageSchema = z
   .object({
-    employeeId: required("Choose a person"),
-    projectId: required("Choose the project that bears the cost"),
-    units: positive("Enter a number above 0"),
-    rate: positive("Enter a rate above 0"),
+    employeeId: required(t("Choose a person")),
+    projectId: required(t("Choose the project that bears the cost")),
+    units: positive(t("Enter a number above 0")),
+    rate: positive(t("Enter a rate above 0")),
     paidAmount: nonNegative(),
     method,
     date: isoDate(),
     notes: z.string(),
   })
-  .refine((value) => value.paidAmount <= value.units * value.rate, { path: ["paidAmount"], message: "More than the total wage" });
+  .refine((value) => value.paidAmount <= value.units * value.rate, { path: ["paidAmount"], message: t("More than the total wage") });
 type WageValues = z.infer<typeof wageSchema>;
 
 export function WageForm({ employeeId, projectId }: ModalProps["wage"]) {
@@ -112,16 +113,16 @@ export function WageForm({ employeeId, projectId }: ModalProps["wage"]) {
   const total = (units || 0) * (rate || 0);
 
   const submit = handleSubmit(async (values) => {
-    if (await run(() => employeeService.recordWage(values), "Wages recorded")) closeModal();
+    if (await run(() => employeeService.recordWage(values), t("Wages recorded"))) closeModal();
   });
 
   return (
-    <FormSheet title="Record wages" description="Saved as a Labor expense on the project, so it is counted once in every report." submitLabel="Record wages" pending={pending} onSubmit={submit}>
+    <FormSheet title={t("Record wages")} description={t("Saved as a Labor expense on the project, so it is counted once in every report.")} submitLabel={t("Record wages")} pending={pending} onSubmit={submit}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField
           control={control}
           name="employeeId"
-          label="Person"
+          label={t("Person")}
           options={options.employees}
           className="sm:col-span-2"
           onSelect={(id) => {
@@ -132,16 +133,16 @@ export function WageForm({ employeeId, projectId }: ModalProps["wage"]) {
             setValue("paidAmount", next.paid);
           }}
         />
-        <SelectField control={control} name="projectId" label="Project" options={options.openProjects} className="sm:col-span-2" />
-        <NumberField control={control} name="units" label={monthly ? "Months" : "Days worked"} hint={monthly ? undefined : "Filled from this month's attendance."} />
-        <NumberField control={control} name="rate" label={monthly ? "Salary per month" : "Wage per day"} suffix={settings.currency.code} />
-        <NumberField control={control} name="paidAmount" label="Paid now" suffix={settings.currency.code} />
-        <SelectField control={control} name="method" label="Payment method" options={asOptions(PAYMENT_METHODS)} />
-        <TextField control={control} name="date" label="Date" type="date" />
+        <SelectField control={control} name="projectId" label={t("Project")} options={options.openProjects} className="sm:col-span-2" />
+        <NumberField control={control} name="units" label={monthly ? t("Months") : t("Days worked")} hint={monthly ? undefined : t("Filled from this month's attendance.")} />
+        <NumberField control={control} name="rate" label={monthly ? t("Salary per month") : t("Wage per day")} suffix={settings.currency.code} />
+        <NumberField control={control} name="paidAmount" label={t("Paid now")} suffix={settings.currency.code} />
+        <SelectField control={control} name="method" label={t("Payment method")} options={asOptions(PAYMENT_METHODS)} />
+        <TextField control={control} name="date" label={t("Date")} type="date" />
         <p className="num self-end rounded-md border bg-muted/50 px-3 py-2 text-[0.8125rem]" aria-live="polite">
-          Total <strong>{fmt.money(total)}</strong>, due <strong>{fmt.money(Math.max(0, total - (paid || 0)))}</strong>
+          {t("Total")}: <strong>{fmt.money(total)}</strong>, {t("due")}: <strong>{fmt.money(Math.max(0, total - (paid || 0)))}</strong>
         </p>
-        <TextareaField control={control} name="notes" label="Notes" optional rows={2} className="sm:col-span-2" />
+        <TextareaField control={control} name="notes" label={t("Notes")} optional rows={2} className="sm:col-span-2" />
       </div>
     </FormSheet>
   );

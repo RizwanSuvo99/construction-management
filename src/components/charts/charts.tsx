@@ -2,14 +2,15 @@
 
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/hooks/use-app";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /* Hues are fixed per measure, so a colour means the same thing on every screen. */
 export const SERIES = {
-  invested: { key: "invested", label: "Invested", color: "var(--chart-1)" },
-  spent: { key: "spent", label: "Spent", color: "var(--chart-2)" },
-  paid: { key: "paid", label: "Paid", color: "var(--chart-3)" },
-  budget: { key: "budget", label: "Budget", color: "var(--chart-5)" },
+  invested: { key: "invested", label: t("Invested"), color: "var(--chart-1)" },
+  spent: { key: "spent", label: t("Spent"), color: "var(--chart-2)" },
+  paid: { key: "paid", label: t("Paid"), color: "var(--chart-3)" },
+  budget: { key: "budget", label: t("Budget"), color: "var(--chart-5)" },
 } as const;
 
 export interface Series {
@@ -81,7 +82,7 @@ function ChartFrame({ label, height, series, children }: { label: string; height
 
 const NoData = ({ height }: { height: number }) => (
   <div className="flex items-center justify-center text-muted-foreground" style={{ height }}>
-    Nothing recorded here yet.
+    {t("Nothing recorded here yet.")}
   </div>
 );
 

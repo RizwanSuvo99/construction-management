@@ -17,6 +17,7 @@ import { projectStock, sum } from "@/lib/books";
 import { today } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { openModal } from "@/store/modal-store";
+import { t } from "@/i18n";
 import { useProject, useProjectBills } from "./workspace";
 
 const Toolbar = ({ title, children }: { title: string; children?: React.ReactNode }) => (
@@ -33,14 +34,14 @@ export function MaterialsTab() {
   const low = lines.filter((line) => line.low).length;
   return (
     <>
-      <Toolbar title="Materials on site">
+      <Toolbar title={t("Materials on site")}>
         {can("materials", "create") && !project.archived && (
           <>
             <Button variant="outline" onClick={() => openModal("stock", { type: "adjustment", projectId: project.id })}>
-              Adjust stock
+              {t("Adjust stock")}
             </Button>
             <Button variant="outline" onClick={() => openModal("stock", { type: "usage", projectId: project.id })}>
-              <PackageMinus /> Record use
+              <PackageMinus />{" "}{t("Record use")}
             </Button>
           </>
         )}
@@ -48,16 +49,16 @@ export function MaterialsTab() {
       <FigureStrip
         className="mb-4"
         items={[
-          { label: "Materials stocked", value: lines.length },
-          { label: "Purchase value", value: fmt.compact(sum(lines, (line) => line.purchaseValue)), note: "Already counted in expenses" },
-          { label: "Value left in stock", value: fmt.compact(sum(lines, (line) => line.remaining * line.averagePrice)), note: "At average price" },
-          { label: "Running low", value: low, tone: low ? "danger" : undefined },
+          { label: t("Materials stocked"), value: lines.length },
+          { label: t("Purchase value"), value: fmt.compact(sum(lines, (line) => line.purchaseValue)), note: t("Already counted in expenses") },
+          { label: t("Value left in stock"), value: fmt.compact(sum(lines, (line) => line.remaining * line.averagePrice)), note: t("At average price") },
+          { label: t("Running low"), value: low, tone: low ? "danger" : undefined },
         ]}
       />
       <Panel flush className="mb-4">
         <StockTable lines={lines} hideProject />
       </Panel>
-      <Panel title="Movement history" flush>
+      <Panel title={t("Movement history")} flush>
         <MovementTable rows={db.inventory.filter((row) => row.projectId === project.id)} hideProject />
       </Panel>
     </>
@@ -71,7 +72,7 @@ export function SuppliersTab() {
   const ids = new Set(bills.map((bill) => bill.supplierId));
   return (
     <>
-      <Toolbar title={`Suppliers to ${project.name}`} />
+      <Toolbar title={t("Suppliers to {0}", project.name)} />
       <SupplierTable suppliers={db.suppliers.filter((supplier) => ids.has(supplier.id))} bills={bills} />
     </>
   );
@@ -85,14 +86,14 @@ export function WorkforceTab() {
   const wages = useProjectBills().filter((bill) => bill.payeeType === "laborer");
   return (
     <>
-      <Toolbar title="People on this project">
+      <Toolbar title={t("People on this project")}>
         {can("workforce", "create") && (
           <>
             <Button variant="outline" onClick={() => openModal("wage", { projectId: project.id })}>
-              <HandCoins /> Record wages
+              <HandCoins />{" "}{t("Record wages")}
             </Button>
             <Button onClick={() => openModal("employee", { projectId: project.id })}>
-              <UserPlus /> Add employee
+              <UserPlus />{" "}{t("Add employee")}
             </Button>
           </>
         )}
@@ -100,9 +101,9 @@ export function WorkforceTab() {
       <FigureStrip
         className="mb-4"
         items={[
-          { label: "Assigned", value: plural(people.length, "person", "people") },
-          { label: "Present today", value: attendance.length ? attendance.filter((row) => row.status === "present" || row.status === "half-day").length : "Not marked" },
-          { label: "Wages recorded", value: fmt.money(sum(wages, (bill) => bill.amount)), note: "Direct wages, without labor contracts" },
+          { label: t("Assigned"), value: plural(people.length, "person", "people") },
+          { label: t("Present today"), value: attendance.length ? attendance.filter((row) => row.status === "present" || row.status === "half-day").length : t("Not marked") },
+          { label: t("Wages recorded"), value: fmt.money(sum(wages, (bill) => bill.amount)), note: t("Direct wages, without labor contracts") },
         ]}
       />
       <EmployeeTable people={people} hideProject />
@@ -120,30 +121,30 @@ export function PaymentsTab() {
     <div className="grid grid-cols-1 gap-4">
       <FigureStrip
         items={[
-          { label: "Invested", value: fmt.money(row.invested) },
-          { label: "Paid", value: fmt.money(row.paid), note: `Of ${fmt.money(row.spent)} billed` },
-          { label: "Outstanding", value: fmt.money(row.outstanding) },
-          { label: "Available funds", value: fmt.money(row.available), note: "Invested minus paid", tone: row.available < 0 ? "danger" : undefined },
+          { label: t("Invested"), value: fmt.money(row.invested) },
+          { label: t("Paid"), value: fmt.money(row.paid), note: t("Of {0} billed", fmt.money(row.spent)) },
+          { label: t("Outstanding"), value: fmt.money(row.outstanding) },
+          { label: t("Available funds"), value: fmt.money(row.available), note: t("Invested minus paid"), tone: row.available < 0 ? "danger" : undefined },
         ]}
       />
       <Panel
-        title="Bills and dues"
+        title={t("Bills and dues")}
         flush
         action={
           can("finance", "create") && (
             <Button variant="outline" size="sm" onClick={() => openModal("payment", {})}>
-              <HandCoins /> Record payment
+              <HandCoins />{" "}{t("Record payment")}
             </Button>
           )
         }
       >
         <DuesTable bills={bills} hideProject exportName={`${project.code}-dues`} />
       </Panel>
-      <Panel title="Payment history" flush>
+      <Panel title={t("Payment history")} flush>
         <PaymentList payments={db.payments.filter((payment) => ids.has(payment.expenseId))} withBill />
       </Panel>
       <div>
-        <Toolbar title="Investments in this project">
+        <Toolbar title={t("Investments in this project")}>
           <AddInvestmentButton projectId={project.id} />
         </Toolbar>
         <InvestmentTable items={db.investments.filter((item) => item.projectId === project.id)} projectId={project.id} />
@@ -157,10 +158,10 @@ export function DocumentsTab() {
   const { project } = useProject();
   return (
     <>
-      <Toolbar title="Project documents">
+      <Toolbar title={t("Project documents")}>
         {can("documents", "create") && (
           <Button onClick={() => openModal("document", { projectId: project.id })}>
-            <Upload /> Upload document
+            <Upload />{" "}{t("Upload document")}
           </Button>
         )}
       </Toolbar>
@@ -174,7 +175,7 @@ export function ActivityTab() {
   const { project } = useProject();
   return (
     <>
-      <Toolbar title="Activity history" />
+      <Toolbar title={t("Activity history")} />
       <ActivityTable entries={db.activity.filter((entry) => entry.projectId === project.id)} hideProject />
     </>
   );

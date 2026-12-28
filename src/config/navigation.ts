@@ -12,6 +12,7 @@ import {
   UserCog,
   type LucideIcon,
 } from "lucide-react";
+import { t } from "@/i18n";
 import type { ModuleKey } from "@/types";
 
 export interface NavItem {
@@ -25,90 +26,90 @@ export interface NavItem {
 /** Grouped by how the office works: run sites, handle money, manage supply, administer. */
 export const NAV_GROUPS: NavItem[][] = [
   [
-    { label: "Dashboard", href: "/", module: "dashboard", icon: LayoutDashboard },
-    { label: "Projects", href: "/projects", module: "projects", icon: Building2 },
+    { label: t("Dashboard"), href: "/", module: "dashboard", icon: LayoutDashboard },
+    { label: t("Projects"), href: "/projects", module: "projects", icon: Building2 },
   ],
   [
     {
-      label: "Expenses",
+      label: t("Expenses"),
       href: "/expenses",
       module: "expenses",
       icon: ReceiptText,
       children: [
-        { label: "All expenses", href: "/expenses" },
-        { label: "Categories", href: "/expenses/categories" },
+        { label: t("All expenses"), href: "/expenses" },
+        { label: t("Categories"), href: "/expenses/categories" },
       ],
     },
     {
-      label: "Financial management",
+      label: t("Financial management"),
       href: "/finance",
       module: "finance",
       icon: Landmark,
       children: [
-        { label: "Overview", href: "/finance" },
-        { label: "Investments", href: "/finance/investments" },
-        { label: "Payments", href: "/finance/payments" },
-        { label: "Ledger", href: "/finance/ledger" },
+        { label: t("Overview"), href: "/finance" },
+        { label: t("Investments"), href: "/finance/investments" },
+        { label: t("Payments"), href: "/finance/payments" },
+        { label: t("Ledger"), href: "/finance/ledger" },
       ],
     },
   ],
   [
     {
-      label: "Materials & inventory",
+      label: t("Materials & inventory"),
       href: "/materials",
       module: "materials",
       icon: Boxes,
       children: [
-        { label: "Catalog", href: "/materials" },
-        { label: "Project stock", href: "/materials/stock" },
-        { label: "Purchases", href: "/materials/purchases" },
-        { label: "Movements", href: "/materials/movements" },
+        { label: t("Catalog"), href: "/materials" },
+        { label: t("Project stock"), href: "/materials/stock" },
+        { label: t("Purchases"), href: "/materials/purchases" },
+        { label: t("Movements"), href: "/materials/movements" },
       ],
     },
-    { label: "Suppliers", href: "/suppliers", module: "suppliers", icon: Truck },
+    { label: t("Suppliers"), href: "/suppliers", module: "suppliers", icon: Truck },
     {
-      label: "Employees & workforce",
+      label: t("Employees & workforce"),
       href: "/workforce",
       module: "workforce",
       icon: HardHat,
       children: [
-        { label: "People", href: "/workforce" },
-        { label: "Attendance", href: "/workforce/attendance" },
-        { label: "Wages", href: "/workforce/wages" },
+        { label: t("People"), href: "/workforce" },
+        { label: t("Attendance"), href: "/workforce/attendance" },
+        { label: t("Wages"), href: "/workforce/wages" },
       ],
     },
   ],
   [
-    { label: "Documents", href: "/documents", module: "documents", icon: FileText },
-    { label: "Reports & analytics", href: "/reports", module: "reports", icon: BarChart3 },
+    { label: t("Documents"), href: "/documents", module: "documents", icon: FileText },
+    { label: t("Reports & analytics"), href: "/reports", module: "reports", icon: BarChart3 },
   ],
   [
     {
-      label: "User management",
+      label: t("User management"),
       href: "/users",
       module: "users",
       icon: UserCog,
       children: [
-        { label: "Users", href: "/users" },
-        { label: "Roles & permissions", href: "/users/roles" },
+        { label: t("Users"), href: "/users" },
+        { label: t("Roles & permissions"), href: "/users/roles" },
       ],
     },
-    { label: "Settings", href: "/settings", module: "settings", icon: Settings },
+    { label: t("Settings"), href: "/settings", module: "settings", icon: Settings },
   ],
 ];
 
 export const NAV_ITEMS = NAV_GROUPS.flat();
 
 export const MODULE_LABELS: Record<ModuleKey, string> = {
-  dashboard: "Dashboard",
-  projects: "Projects",
-  expenses: "Expenses",
-  finance: "Financial management",
-  materials: "Materials & inventory",
-  suppliers: "Suppliers",
-  workforce: "Employees & workforce",
-  documents: "Documents",
-  reports: "Reports & analytics",
-  users: "User management",
-  settings: "Settings",
+  dashboard: t("Dashboard"),
+  projects: t("Projects"),
+  expenses: t("Expenses"),
+  finance: t("Financial management"),
+  materials: t("Materials & inventory"),
+  suppliers: t("Suppliers"),
+  workforce: t("Employees & workforce"),
+  documents: t("Documents"),
+  reports: t("Reports & analytics"),
+  users: t("User management"),
+  settings: t("Settings"),
 };

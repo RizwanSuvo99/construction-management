@@ -1,8 +1,10 @@
+import { ACTION_LABELS } from "@/config/constants";
 import { MODULE_LABELS } from "@/config/navigation";
 import { roleCan } from "@/lib/access";
 import { getDb } from "@/store/database-store";
 import type { ActivityAction, ActivityLog, ModuleKey, PermissionAction } from "@/types";
 import { type Operation, ServiceError } from "./data-source";
+import { t } from "@/i18n";
 import { randomId } from "@/lib/random-id";
 
 export const newId = (prefix: string) => `${prefix}-${randomId()}`;
@@ -19,7 +21,7 @@ export function assertCan(module: ModuleKey, action: PermissionAction) {
   const user = users.find((item) => item.id === settings.currentUserId);
   const role = roles.find((item) => item.id === user?.roleId);
   if (!roleCan(role, module, action)) {
-    throw new ServiceError(`The ${role?.name ?? "current"} role cannot ${action} records in ${MODULE_LABELS[module]}.`);
+    throw new ServiceError(t("The {0} role does not have “{1}” permission in {2}.", t(role?.name ?? "current"), ACTION_LABELS[action], MODULE_LABELS[module]));
   }
 }
 
@@ -41,6 +43,6 @@ export function logEntry(entry: {
 
 export function findOrFail<T extends { id: string }>(items: T[], id: string, label: string): T {
   const item = items.find((row) => row.id === id);
-  if (!item) throw new ServiceError(`This ${label} no longer exists.`);
+  if (!item) throw new ServiceError(t("This {0} no longer exists.", t(label)));
   return item;
 }

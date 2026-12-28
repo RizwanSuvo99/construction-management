@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { downloadAttachment } from "@/lib/files";
 import { fileSize } from "@/lib/format";
+import { t } from "@/i18n";
 import type { Attachment } from "@/types";
 
 interface FilePreviewProps {
@@ -26,7 +27,7 @@ export function FileSurface({ file, title, details, sheet }: FilePreviewProps) {
     return <iframe src={file.url} title={title} className="h-[65vh] w-full rounded-sm border bg-muted" />;
   }
   return (
-    <div className="rounded-sm border bg-white p-5 text-[#232826] sm:p-7">
+    <div className="rounded-sm paper border bg-white p-5 text-foreground sm:p-7">
       {sheet ?? (
         <>
           <FileText className="size-6 text-muted-foreground" aria-hidden />
@@ -42,7 +43,7 @@ export function FileSurface({ file, title, details, sheet }: FilePreviewProps) {
         </>
       )}
       <p className="mt-6 border-t pt-3 text-xs text-muted-foreground">
-        {file.url ? "This file type cannot be shown here. Download it to open it." : "Preview built from the record. No scanned file is attached to this entry."}
+        {file.url ? t("This file type cannot be shown here. Download it to open it.") : t("Preview built from the record. No scanned file is attached to this entry.")}
       </p>
     </div>
   );
@@ -61,7 +62,7 @@ export function FilePreviewDialog({ open, onOpenChange, ...props }: FilePreviewP
         </DialogHeader>
         <FileSurface {...props} />
         <Button variant="outline" className="justify-self-start" onClick={() => void downloadAttachment(file, details)}>
-          <Download /> Download
+          <Download />{" "}{t("Download")}
         </Button>
       </DialogContent>
     </Dialog>
@@ -73,7 +74,7 @@ export function FileLink({ compact, ...props }: FilePreviewProps & { compact?: b
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Open ${props.file.name}`} className="inline-flex max-w-full items-center gap-1.5 rounded-sm text-left text-primary underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={() => setOpen(true)} aria-label={t("Open {0}", props.file.name)} className="inline-flex max-w-full items-center gap-1.5 rounded-sm text-left text-primary underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
         <Paperclip className="size-3.5 shrink-0" aria-hidden />
         {!compact && <span className="truncate">{props.file.name}</span>}
       </button>

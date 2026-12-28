@@ -3,6 +3,7 @@ import { commit, getDb } from "@/store/database-store";
 import type { AttendanceStatus, Employee, PaymentMethod, Role, User } from "@/types";
 import { type Operation, ServiceError } from "./data-source";
 import { expenseService } from "./expense-service";
+import { t } from "@/i18n";
 import { assertCan, findOrFail, logEntry, newId, nextNumber } from "./shared";
 
 export type EmployeeInput = Omit<Employee, "id" | "code">;
@@ -42,7 +43,7 @@ export const employeeService = {
     const { employees, expenses, attendance, projects } = getDb();
     const record = findOrFail(employees, id, "employee");
     if (expenses.some((row) => row.employeeId === id)) {
-      throw new ServiceError(`${record.name} has wage records. Set the status to inactive instead.`);
+      throw new ServiceError(t("{0} has wage records. Set the status to inactive instead.", record.name));
     }
     await commit([
       { type: "delete", collection: "employees", id },
@@ -67,12 +68,12 @@ export const employeeService = {
     const person = findOrFail(employees, input.employeeId, "employee");
     const monthly = person.wageType === "monthly";
     const category = categories.find((row) => row.id === "cat-labor-wage") ?? categories.find((row) => row.id === WAGE_CATEGORY_ID);
-    if (!category) throw new ServiceError("Create a Labor expense category before recording wages.");
+    if (!category) throw new ServiceError(t("Create a Labor expense category before recording wages."));
     await expenseService.create(
       {
         projectId: input.projectId,
         categoryId: category.id,
-        title: `${monthly ? "Salary" : "Wages"}, ${person.name}`,
+        title: `${monthly ? t("Salary") : t("Wages")}, ${person.name}`,
         description: "",
         payeeType: "laborer",
         employeeId: person.id,
@@ -95,9 +96,9 @@ export const userService = {
     assertCan("users", id ? "edit" : "create");
     const { users, settings } = getDb();
     if (users.some((row) => row.id !== id && row.email.toLowerCase() === input.email.toLowerCase())) {
-      throw new ServiceError(`${input.email} already belongs to another user.`);
+      throw new ServiceError(t("{0} already belongs to another user.", input.email));
     }
-    if (id === settings.currentUserId && !input.active) throw new ServiceError("You cannot deactivate the account you are using.");
+    if (id === settings.currentUserId && !input.active) throw new ServiceError(t("You cannot deactivate the account you are using."));
     const existing = id ? findOrFail(users, id, "user") : undefined;
     assertAdminRemains(id, input);
     await commit([
@@ -110,7 +111,7 @@ export const userService = {
     assertCan("users", "delete");
     const { users, settings } = getDb();
     const record = findOrFail(users, id, "user");
-    if (id === settings.currentUserId) throw new ServiceError("You cannot delete the account you are using.");
+    if (id === settings.currentUserId) throw new ServiceError(t("You cannot delete the account you are using."));
     assertAdminRemains(id);
     await commit([
       { type: "delete", collection: "users", id },
@@ -122,9 +123,9 @@ export const userService = {
     assertCan("users", id ? "edit" : "create");
     const { roles } = getDb();
     if (roles.some((row) => row.id !== id && row.name.toLowerCase() === input.name.toLowerCase())) {
-      throw new ServiceError(`A role named ${input.name} already exists.`);
+      throw new ServiceError(t("A role named {0} already exists.", input.name));
     }
-    if (id === "role-super-admin") throw new ServiceError("Super Admin always has full access and cannot be changed.");
+    if (id === "role-super-admin") throw new ServiceError(t("Super Admin always has full access and cannot be changed."));
     const existing = id ? findOrFail(roles, id, "role") : undefined;
     await commit([
       { type: "put", collection: "roles", record: { ...input, id: existing?.id ?? newId("role"), system: existing?.system ?? false } },
@@ -136,8 +137,8 @@ export const userService = {
     assertCan("users", "delete");
     const { roles, users } = getDb();
     const record = findOrFail(roles, id, "role");
-    if (record.system) throw new ServiceError(`${record.name} is a default role and cannot be deleted.`);
-    if (users.some((row) => row.roleId === id)) throw new ServiceError(`Move the users in ${record.name} to another role first.`);
+    if (record.system) throw new ServiceError(t("{0} is a default role and cannot be deleted.", record.name));
+    if (users.some((row) => row.roleId === id)) throw new ServiceError(t("Move the users in {0} to another role first.", record.name));
     await commit([
       { type: "delete", collection: "roles", id },
       logEntry({ action: "deleted", module: "users", record: record.name, description: "Deleted a role" }),
@@ -149,5 +150,5 @@ export const userService = {
 function assertAdminRemains(changedId?: string, next?: UserInput) {
   const isAdmin = (user: { roleId: string; active: boolean }) => user.roleId === "role-super-admin" && user.active;
   const others = getDb().users.some((user) => user.id !== changedId && isAdmin(user));
-  if (!others && !(next && isAdmin(next))) throw new ServiceError("At least one active Super Admin is required.");
+  if (!others && !(next && isAdmin(next))) throw new ServiceError(t("At least one active Super Admin is required."));
 }

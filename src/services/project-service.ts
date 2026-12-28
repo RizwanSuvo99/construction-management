@@ -4,6 +4,7 @@ import { commit, getDb } from "@/store/database-store";
 import type { PaymentMethod, Project, ProjectProgress, ProjectStage, StageStatus } from "@/types";
 import type { Operation } from "./data-source";
 import { ServiceError } from "./data-source";
+import { t } from "@/i18n";
 import { assertCan, findOrFail, logEntry, newId, nextNumber } from "./shared";
 
 export type ProjectInput = Omit<Project, "id" | "archived">;
@@ -19,7 +20,7 @@ export function generateProjectCode(district: string, type: string): string {
 
 function assertCodeFree(code: string, id?: string) {
   if (getDb().projects.some((project) => project.code === code && project.id !== id)) {
-    throw new ServiceError(`Project code ${code} is already in use.`);
+    throw new ServiceError(t("Project code {0} is already in use.", code));
   }
 }
 

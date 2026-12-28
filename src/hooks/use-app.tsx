@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { translateRecords } from "@/i18n/records";
 import { roleCan, scopeDatabase } from "@/lib/access";
 import { type Books, buildBooks } from "@/lib/books";
 import { createFormatters, type Formatters } from "@/lib/format";
@@ -45,10 +46,11 @@ export function AppProvider({
 
   const app = useMemo<App | null>(() => {
     if (state.status !== "ready") return null;
-    const { users, roles, settings } = state.db;
+    const translated = translateRecords(state.db);
+    const { users, roles, settings } = translated;
     const user = users.find((item) => item.id === settings.currentUserId) ?? users[0];
     const role = roles.find((item) => item.id === user.roleId);
-    const db = scopeDatabase(state.db, user);
+    const db = scopeDatabase(translated, user);
     const books = buildBooks(db);
     const fmt = createFormatters(settings);
     return {

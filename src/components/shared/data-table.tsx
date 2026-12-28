@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { type CsvValue, downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
+import { digits, t } from "@/i18n";
 import { EmptyState } from "./page";
 
 export interface Column<T> {
@@ -35,19 +36,27 @@ export interface Column<T> {
   hidden?: boolean;
 }
 
+const translated = (value: CsvValue) => (typeof value === "string" ? t(value) : value);
+const localNumber = (content: React.ReactNode) => (typeof content === "number" ? digits(content) : content);
+
+/** What a cell shows: its own rendering, or the raw value in the current language. */
+export function cellContent<T>(column: Column<T>, row: T): React.ReactNode {
+  return localNumber(column.cell ? column.cell(row) : translated(column.value?.(row) ?? ""));
+}
+
 export function exportTable<T>(filename: string, columns: Column<T>[], rows: T[]) {
   const usable = columns.filter((column) => column.value);
   downloadCsv(
     filename,
     usable.map((column) => column.header),
-    rows.map((row) => usable.map((column) => column.value?.(row) ?? "")),
+    rows.map((row) => usable.map((column) => translated(column.value?.(row) ?? ""))),
   );
 }
 
 export function ExportButton<T>({ filename, columns, rows }: { filename: string; columns: Column<T>[]; rows: T[] }) {
   return (
     <Button variant="outline" disabled={!rows.length} onClick={() => exportTable(filename, columns, rows)}>
-      <Download /> Export CSV
+      <Download />{" "}{t("Export CSV")}
     </Button>
   );
 }
@@ -106,7 +115,7 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
   const lastPage = Math.max(0, Math.ceil(rows.length / pagination.pageSize) - 1);
   if (pagination.pageIndex > lastPage) setPagination({ ...pagination, pageIndex: lastPage });
 
-  if (!rows.length) return <EmptyState title={empty?.title ?? "No records"} description={empty?.description} action={empty?.action} />;
+  if (!rows.length) return <EmptyState title={empty?.title ?? t("No records")} description={empty?.description} action={empty?.action} />;
 
   const pageRows = table.getRowModel().rows;
   const visible = table.getVisibleLeafColumns();
@@ -144,7 +153,7 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
                         <Icon className={cn("size-3", !sorted && "opacity-40")} aria-hidden />
                       </button>
                     ) : (
-                      column?.header || <span className="sr-only">Actions</span>
+                      column?.header || <span className="sr-only">{t("Actions")}</span>
                     )}
                   </th>
                 );
@@ -171,7 +180,7 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
                   const column = byId.get(cell.column.id);
                   return (
                     <td key={cell.id} className={cn("px-3 py-2 align-middle first:pl-4 last:pr-4", column?.align === "right" && "num text-right whitespace-nowrap", column?.className)}>
-                      {column?.cell ? column.cell(row.original) : cell.getValue<CsvValue>()}
+                      {column && cellContent(column, row.original)}
                     </td>
                   );
                 })}
@@ -185,7 +194,7 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
                   const column = byId.get(item.id);
                   return (
                     <td key={item.id} className={cn("px-3 py-2 first:pl-4 last:pr-4", column?.align === "right" && "num text-right whitespace-nowrap")}>
-                      {column?.footer?.(rows)}
+                      {localNumber(column?.footer?.(rows))}
                     </td>
                   );
                 })}
@@ -198,14 +207,14 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
       {(rows.length > Math.min(SIZES[0], pageSize) || columnMenu) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-2 text-[0.8125rem] text-muted-foreground" data-print="hide">
           <span className="num">
-            {first}–{Math.min(rows.length, first + pagination.pageSize - 1)} of {rows.length}
+            {t("{0}–{1} of {2}", first, Math.min(rows.length, first + pagination.pageSize - 1), rows.length)}
           </span>
           <label className="hidden items-center gap-2 sm:flex">
-            Rows
+            {t("Rows")}
             <NativeSelect size="sm" className="w-18" value={pagination.pageSize} onChange={(event) => setPagination({ pageIndex: 0, pageSize: Number(event.target.value) })}>
               {[...new Set([...SIZES, pageSize])].sort((a, b) => a - b).map((size) => (
                 <NativeSelectOption key={size} value={size}>
-                  {size}
+                  {digits(size)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -214,7 +223,7 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="hidden md:inline-flex">
-                  <Columns3 /> Columns
+                  <Columns3 />{" "}{t("Columns")}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-48">
@@ -232,13 +241,13 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
           )}
           {lastPage > 0 && (
             <div className="ml-auto flex items-center gap-1">
-              <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+              <Button variant="outline" size="icon-sm" aria-label={t("Previous page")} disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
                 <ChevronLeft />
               </Button>
               <span className="num px-2">
-                Page {pagination.pageIndex + 1} of {lastPage + 1}
+                {t("Page {0} of {1}", pagination.pageIndex + 1, lastPage + 1)}
               </span>
-              <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+              <Button variant="outline" size="icon-sm" aria-label={t("Next page")} disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
                 <ChevronRight />
               </Button>
             </div>

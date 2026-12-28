@@ -22,6 +22,7 @@ import { downloadAttachment } from "@/lib/files";
 import { fileSize } from "@/lib/format";
 import { documentService } from "@/services";
 import { openModal } from "@/store/modal-store";
+import { t } from "@/i18n";
 import type { Attachment, DocumentType, ProjectDocument } from "@/types";
 
 /** An uploaded document, or a file that already lives on a bill or investment. */
@@ -41,15 +42,15 @@ interface FileRow {
 function useFileRows(projectId?: string): FileRow[] {
   const { db, books, can } = useApp();
   return useMemo(() => {
-    const rows: FileRow[] = db.documents.map((item) => ({ id: item.id, title: item.title, type: item.type, projectId: item.projectId, file: item.file, date: item.uploadedAt, by: books.users.get(item.uploadedBy)?.name ?? "Former user", notes: item.notes, document: item }));
+    const rows: FileRow[] = db.documents.map((item) => ({ id: item.id, title: item.title, type: item.type, projectId: item.projectId, file: item.file, date: item.uploadedAt, by: books.users.get(item.uploadedBy)?.name ?? t("Former user"), notes: item.notes, document: item }));
     if (can("expenses", "view")) {
       for (const bill of books.bills) {
-        if (bill.voucher) rows.push({ id: `voucher-${bill.id}`, title: `Voucher ${bill.voucherNumber || bill.number}, ${bill.title}`, type: "Purchase Voucher", projectId: bill.projectId, file: bill.voucher, date: bill.date, by: "Attached to bill", notes: "", bill });
+        if (bill.voucher) rows.push({ id: `voucher-${bill.id}`, title: t("Voucher {0}, {1}", bill.voucherNumber || bill.number, bill.title), type: "Purchase Voucher", projectId: bill.projectId, file: bill.voucher, date: bill.date, by: t("Attached to bill"), notes: "", bill });
       }
     }
     if (can("finance", "view")) {
       for (const item of db.investments) {
-        if (item.document) rows.push({ id: `investment-${item.id}`, title: `${item.number}, ${item.source}`, type: "Payment Receipt", projectId: item.projectId, file: item.document, date: item.date, by: "Attached to investment", notes: "" });
+        if (item.document) rows.push({ id: `investment-${item.id}`, title: `${item.number}, ${item.source}`, type: "Payment Receipt", projectId: item.projectId, file: item.document, date: item.date, by: t("Attached to investment"), notes: "" });
       }
     }
     return projectId ? rows.filter((row) => row.projectId === projectId) : rows;
@@ -74,27 +75,27 @@ export function DocumentTable({ projectId }: { projectId?: string }) {
     row.bill
       ? voucherDetails(row.bill, fmt)
       : [
-          ["Category", row.type],
-          ["Project", books.projects.get(row.projectId)?.name ?? ""],
-          ["Uploaded", fmt.date(row.date)],
-          ["Uploaded by", row.by],
-          ...(row.notes ? ([["Notes", row.notes]] as [string, string][]) : []),
+          [t("Category"), t(row.type)],
+          [t("Project"), books.projects.get(row.projectId)?.name ?? ""],
+          [t("Uploaded"), fmt.date(row.date)],
+          [t("Uploaded by"), row.by],
+          ...(row.notes ? ([[t("Notes"), row.notes]] as [string, string][]) : []),
         ];
 
   const actions = (row: FileRow) => (
     <RowActions
       label={row.title}
       actions={[
-        { label: "Preview", icon: Eye, onSelect: () => setPreview(row) },
-        { label: "Download", icon: Download, onSelect: () => void downloadAttachment(row.file, detailsOf(row)) },
-        { label: "Open bill", icon: ReceiptText, href: `/expenses/${row.bill?.id}`, hidden: !row.bill },
-        { label: "Edit", icon: Pencil, onSelect: () => openModal("document", { document: row.document }), hidden: !row.document || !can("documents", "edit") },
+        { label: t("Preview"), icon: Eye, onSelect: () => setPreview(row) },
+        { label: t("Download"), icon: Download, onSelect: () => void downloadAttachment(row.file, detailsOf(row)) },
+        { label: t("Open bill"), icon: ReceiptText, href: `/expenses/${row.bill?.id}`, hidden: !row.bill },
+        { label: t("Edit"), icon: Pencil, onSelect: () => openModal("document", { document: row.document }), hidden: !row.document || !can("documents", "edit") },
         {
-          label: "Delete",
+          label: t("Delete"),
           icon: Trash2,
           destructive: true,
           hidden: !row.document || !can("documents", "delete"),
-          onSelect: () => confirm({ title: `Delete “${row.title}”?`, description: "The file and its details are removed. This cannot be undone.", confirmLabel: "Delete document", success: "Document deleted", action: () => documentService.remove(row.id) }),
+          onSelect: () => confirm({ title: t("Delete “{0}”?", row.title), description: t("The file and its details are removed. This cannot be undone."), confirmLabel: t("Delete document"), success: t("Document deleted"), action: () => documentService.remove(row.id) }),
         },
       ]}
     />
@@ -106,20 +107,20 @@ export function DocumentTable({ projectId }: { projectId?: string }) {
   );
 
   const columns: Column<FileRow>[] = [
-    { id: "title", header: "Document", value: (row) => row.title, cell: (row) => (<span className="flex min-w-56 items-start gap-2.5"><FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0">{open(row)}<span className="num block text-xs text-muted-foreground">{row.file.name}, {fileSize(row.file.size)}</span></span></span>) },
-    { id: "type", header: "Category", value: (row) => row.type },
-    ...(projectId ? [] : [{ id: "project", header: "Project", value: (row: FileRow) => books.projects.get(row.projectId)?.name ?? "", cell: (row: FileRow) => <Link href={`/projects/${row.projectId}/documents`} className="underline-offset-3 hover:underline">{books.projects.get(row.projectId)?.name}</Link> }]),
-    { id: "date", header: "Upload date", value: (row) => row.date, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.date)}</span> },
-    { id: "by", header: "Uploaded by", value: (row) => row.by },
+    { id: "title", header: t("Document"), value: (row) => row.title, cell: (row) => (<span className="flex min-w-56 items-start gap-2.5"><FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0">{open(row)}<span className="num block text-xs text-muted-foreground">{row.file.name}, {fileSize(row.file.size)}</span></span></span>) },
+    { id: "type", header: t("Category"), value: (row) => row.type },
+    ...(projectId ? [] : [{ id: "project", header: t("Project"), value: (row: FileRow) => books.projects.get(row.projectId)?.name ?? "", cell: (row: FileRow) => <Link href={`/projects/${row.projectId}/documents`} className="underline-offset-3 hover:underline">{books.projects.get(row.projectId)?.name}</Link> }]),
+    { id: "date", header: t("Upload date"), value: (row) => row.date, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.date)}</span> },
+    { id: "by", header: t("Uploaded by"), value: (row) => row.by },
     { id: "actions", header: "", cell: actions },
   ];
 
   return (
     <Panel flush>
       <div className="border-b p-3">
-        <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder="Search documents" active={active + (period.changed ? 1 : 0)} changed={changed || period.changed} onReset={() => { reset(); period.reset(); }} actions={can("documents", "export") && <ExportButton filename="documents" columns={columns} rows={rows} />}>
-          <FilterSelect label="Category" value={values.type} onChange={(value) => set("type", value)} options={asOptions(DOCUMENT_TYPES)} className="md:w-48" />
-          {!projectId && <FilterSelect label="Project" value={values.project} onChange={(value) => set("project", value)} options={options.projects} />}
+        <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder={t("Search documents")} active={active + (period.changed ? 1 : 0)} changed={changed || period.changed} onReset={() => { reset(); period.reset(); }} actions={can("documents", "export") && <ExportButton filename="documents" columns={columns} rows={rows} />}>
+          <FilterSelect label={t("Category")} value={values.type} onChange={(value) => set("type", value)} options={asOptions(DOCUMENT_TYPES)} className="md:w-48" />
+          {!projectId && <FilterSelect label={t("Project")} value={values.project} onChange={(value) => set("project", value)} options={options.projects} />}
           <PeriodFilter state={period.state} onChange={period.setState} />
         </FilterBar>
       </div>
@@ -128,13 +129,13 @@ export function DocumentTable({ projectId }: { projectId?: string }) {
         columns={columns}
         rowId={(row) => row.id}
         initialSort={{ id: "date", desc: true }}
-        empty={{ title: all.length ? "No documents match these filters" : "No documents yet", description: all.length ? "Clear a filter or widen the dates." : "Upload deeds, approvals, drawings and agreements here." }}
+        empty={{ title: all.length ? t("No documents match these filters") : t("No documents yet"), description: all.length ? t("Clear a filter or widen the dates.") : t("Upload deeds, approvals, drawings and agreements here.") }}
         mobile={(row) => (
           <div className="flex items-start gap-3">
             <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
             <div className="min-w-0 flex-1">
               {open(row)}
-              <p className="text-[0.8125rem] text-muted-foreground">{row.type}</p>
+              <p className="text-[0.8125rem] text-muted-foreground">{t(row.type)}</p>
               <p className="num text-xs text-muted-foreground">
                 {fmt.date(row.date)}, {fileSize(row.file.size)}
               </p>
@@ -153,12 +154,12 @@ export function DocumentsPage() {
   return (
     <>
       <PageHeader
-        title="Documents"
-        description="Deeds, approvals, drawings and agreements, together with the vouchers attached to bills."
+        title={t("Documents")}
+        description={t("Deeds, approvals, drawings and agreements, together with the vouchers attached to bills.")}
         actions={
           can("documents", "create") && (
             <Button onClick={() => openModal("document", {})}>
-              <Upload /> Upload document
+              <Upload />{" "}{t("Upload document")}
             </Button>
           )
         }

@@ -10,12 +10,13 @@ import { totalFigures } from "@/lib/books";
 import { percent } from "@/lib/format";
 import { REPORTS, type ReportSlug } from "./catalog";
 import { CategoryReport, MonthlyReport, SupplierReport, YearlyReport } from "./money-reports";
+import { t } from "@/i18n";
 import { BudgetReport, LocationReport, MaterialReport, OutstandingReport, ProgressReport, ProjectReport } from "./project-reports";
 
 const GROUPS: { title: string; slugs: ReportSlug[] }[] = [
-  { title: "Spending", slugs: ["project-expenses", "category-expenses", "supplier-purchases", "material-purchases"] },
-  { title: "Money over time", slugs: ["monthly-expenses", "yearly-financials", "outstanding-payments"] },
-  { title: "Projects", slugs: ["budget-vs-actual", "location-investment", "project-progress"] },
+  { title: t("Spending"), slugs: ["project-expenses", "category-expenses", "supplier-purchases", "material-purchases"] },
+  { title: t("Money over time"), slugs: ["monthly-expenses", "yearly-financials", "outstanding-payments"] },
+  { title: t("Projects"), slugs: ["budget-vs-actual", "location-investment", "project-progress"] },
 ];
 
 export function ReportsPage() {
@@ -23,14 +24,14 @@ export function ReportsPage() {
   const totals = totalFigures([...books.figures.values()]);
   return (
     <>
-      <PageHeader title="Reports & analytics" description="Each report can be filtered, printed and exported as CSV." />
+      <PageHeader title={t("Reports & analytics")} description={t("Each report can be filtered, printed and exported as CSV.")} />
       <FigureStrip
         className="mb-5"
         items={[
-          { label: "Invested to date", value: fmt.compact(totals.invested) },
-          { label: "Spent to date", value: fmt.compact(totals.spent), note: `${percent(totals.used)} of all budgets` },
-          { label: "Outstanding", value: fmt.compact(totals.outstanding) },
-          { label: "Available funds", value: fmt.compact(totals.available) },
+          { label: t("Invested to date"), value: fmt.compact(totals.invested) },
+          { label: t("Spent to date"), value: fmt.compact(totals.spent), note: t("{0} of all budgets", percent(totals.used)) },
+          { label: t("Outstanding"), value: fmt.compact(totals.outstanding) },
+          { label: t("Available funds"), value: fmt.compact(totals.available) },
         ]}
       />
       <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -76,5 +77,5 @@ const VIEWS: Record<ReportSlug, React.ComponentType> = {
 export function ReportPage() {
   const { slug } = useParams<{ slug: string }>();
   const View = VIEWS[slug as ReportSlug];
-  return View ? <View /> : <NotFound what="report" href="/reports" back="All reports" />;
+  return View ? <View /> : <NotFound what={t("report")} href="/reports" back={t("All reports")} />;
 }

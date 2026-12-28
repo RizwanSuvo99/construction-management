@@ -10,17 +10,19 @@ import { PageHeader, Panel } from "@/components/shared/page";
 import { RowActions } from "@/components/shared/row-actions";
 import { Status, type Tone } from "@/components/shared/status";
 import { useApp } from "@/hooks/use-app";
+import { unitName } from "@/lib/format";
 import { matches, useFilters } from "@/hooks/use-filters";
 import { useOptions } from "@/hooks/use-options";
 import { inRange } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { materialService } from "@/services";
+import { t } from "@/i18n";
 import type { InventoryTransaction, InventoryTransactionType } from "@/types";
 
 const TYPES: Record<InventoryTransactionType, { label: string; tone: Tone }> = {
-  purchase: { label: "Purchase", tone: "positive" },
-  usage: { label: "Used", tone: "info" },
-  adjustment: { label: "Adjustment", tone: "warning" },
+  purchase: { label: t("Purchase"), tone: "positive" },
+  usage: { label: t("Used"), tone: "info" },
+  adjustment: { label: t("Adjustment"), tone: "warning" },
 };
 
 function MovementActions({ row }: { row: InventoryTransaction }) {
@@ -28,14 +30,14 @@ function MovementActions({ row }: { row: InventoryTransaction }) {
   if (row.type === "purchase") return null;
   return (
     <RowActions
-      label="movement"
+      label={t("movement")}
       actions={[
         {
-          label: "Delete",
+          label: t("Delete"),
           icon: Trash2,
           destructive: true,
           hidden: !can("materials", "delete"),
-          onSelect: () => confirm({ title: "Delete this movement?", description: "The quantity goes back to what it was before.", confirmLabel: "Delete movement", success: "Movement deleted", action: () => materialService.removeMovement(row.id) }),
+          onSelect: () => confirm({ title: t("Delete this movement?"), description: t("The quantity goes back to what it was before."), confirmLabel: t("Delete movement"), success: t("Movement deleted"), action: () => materialService.removeMovement(row.id) }),
         },
       ]}
     />
@@ -49,23 +51,23 @@ export function MovementTable({ rows, hideProject, hideMaterial }: { rows: Inven
   const period = usePeriod("all");
   const columns = useMemo<Column<InventoryTransaction>[]>(() => {
     const list: (Column<InventoryTransaction> | false)[] = [
-      { id: "date", header: "Date", value: (row) => row.date, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.date)}</span> },
-      !hideMaterial && { id: "material", header: "Material", value: (row) => books.materials.get(row.materialId)?.name ?? "", cell: (row) => <span className="font-medium">{books.materials.get(row.materialId)?.name}</span> },
-      !hideProject && { id: "project", header: "Project", value: (row) => books.projects.get(row.projectId)?.name ?? "" },
-      { id: "type", header: "Type", value: (row) => TYPES[row.type].label, cell: (row) => <Status tone={TYPES[row.type].tone}>{TYPES[row.type].label}</Status> },
+      { id: "date", header: t("Date"), value: (row) => row.date, cell: (row) => <span className="num whitespace-nowrap">{fmt.date(row.date)}</span> },
+      !hideMaterial && { id: "material", header: t("Material"), value: (row) => books.materials.get(row.materialId)?.name ?? "", cell: (row) => <span className="font-medium">{books.materials.get(row.materialId)?.name}</span> },
+      !hideProject && { id: "project", header: t("Project"), value: (row) => books.projects.get(row.projectId)?.name ?? "" },
+      { id: "type", header: t("Type"), value: (row) => TYPES[row.type].label, cell: (row) => <Status tone={TYPES[row.type].tone}>{TYPES[row.type].label}</Status> },
       {
         id: "quantity",
-        header: "Quantity",
+        header: t("Quantity"),
         align: "right",
         value: (row) => row.quantity,
         cell: (row) => (
           <span className={cn("font-medium", row.quantity > 0 && "text-positive")}>
             {row.quantity > 0 ? "+" : "−"}
-            {fmt.number(Math.abs(row.quantity))} {books.materials.get(row.materialId)?.unit.toLowerCase()}
+            {fmt.number(Math.abs(row.quantity))} {unitName(books.materials.get(row.materialId)?.unit)}
           </span>
         ),
       },
-      { id: "note", header: "Note", value: (row) => row.note, cell: (row) => (row.expenseId ? <Link href={`/expenses/${row.expenseId}`} className="text-primary underline-offset-3 hover:underline">{row.note}</Link> : row.note) },
+      { id: "note", header: t("Note"), value: (row) => row.note, cell: (row) => (row.expenseId ? <Link href={`/expenses/${row.expenseId}`} className="text-primary underline-offset-3 hover:underline">{row.note}</Link> : row.note) },
       { id: "actions", header: "", cell: (row) => <MovementActions row={row} /> },
     ];
     return list.filter((column) => column !== false);
@@ -81,10 +83,10 @@ export function MovementTable({ rows, hideProject, hideMaterial }: { rows: Inven
   return (
     <>
       <div className="border-b p-3">
-        <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder="Search movements" active={active + (period.changed ? 1 : 0)} changed={changed || period.changed} onReset={() => { reset(); period.reset(); }} actions={can("materials", "export") && <ExportButton filename="stock-movements" columns={columns} rows={shown} />}>
-          {!hideMaterial && <FilterSelect label="Material" value={values.material} onChange={(value) => set("material", value)} options={options.materials} />}
-          {!hideProject && <FilterSelect label="Project" value={values.project} onChange={(value) => set("project", value)} options={options.projects} />}
-          <FilterSelect label="Type" value={values.type} onChange={(value) => set("type", value)} options={Object.entries(TYPES).map(([value, { label }]) => ({ value, label }))} className="md:w-36" />
+        <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder={t("Search movements")} active={active + (period.changed ? 1 : 0)} changed={changed || period.changed} onReset={() => { reset(); period.reset(); }} actions={can("materials", "export") && <ExportButton filename="stock-movements" columns={columns} rows={shown} />}>
+          {!hideMaterial && <FilterSelect label={t("Material")} value={values.material} onChange={(value) => set("material", value)} options={options.materials} />}
+          {!hideProject && <FilterSelect label={t("Project")} value={values.project} onChange={(value) => set("project", value)} options={options.projects} />}
+          <FilterSelect label={t("Type")} value={values.type} onChange={(value) => set("type", value)} options={Object.entries(TYPES).map(([value, { label }]) => ({ value, label }))} className="md:w-36" />
           <PeriodFilter state={period.state} onChange={period.setState} />
         </FilterBar>
       </div>
@@ -93,7 +95,7 @@ export function MovementTable({ rows, hideProject, hideMaterial }: { rows: Inven
         columns={columns}
         rowId={(row) => row.id}
         initialSort={{ id: "date", desc: true }}
-        empty={{ title: "No stock movements", description: "Purchases, use and corrections are listed here." }}
+        empty={{ title: t("No stock movements"), description: t("Purchases, use and corrections are listed here.") }}
         mobile={(row) => (
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -121,7 +123,7 @@ export function MovementsPage() {
   const { db } = useApp();
   return (
     <>
-      <PageHeader title="Material movements" description="Every quantity that came in, was used, or was corrected." />
+      <PageHeader title={t("Material movements")} description={t("Every quantity that came in, was used, or was corrected.")} />
       <Panel flush>
         <MovementTable rows={db.inventory} />
       </Panel>

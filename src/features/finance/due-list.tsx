@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useApp } from "@/hooks/use-app";
 import type { Bill } from "@/lib/books";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 import { dueLabel } from "./payments-page";
 
 /** Compact list of open bills, soonest due first. */
 export function DueList({ bills, showProject = true }: { bills: Bill[]; showProject?: boolean }) {
   const { fmt } = useApp();
-  if (!bills.length) return <p className="px-4 py-8 text-center text-muted-foreground">No bills are waiting for payment.</p>;
+  if (!bills.length) return <p className="px-4 py-8 text-center text-muted-foreground">{t("No bills are waiting for payment.")}</p>;
   return (
     <ul className="divide-y">
       {bills.map((bill) => (

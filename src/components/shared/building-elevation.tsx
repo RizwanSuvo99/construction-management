@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const FLOORS: Record<string, number> = { Residential: 6, Apartment: 9, Commercial: 5, Hotel: 8, Hospital: 7 };
@@ -15,8 +16,8 @@ export function BuildingElevation({ id, type, progress, className }: { id: strin
   const seed = hash(id);
   const shed = type === "Industrial" || type === "Warehouse" || type === "Infrastructure";
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="xMidYMax slice" role="img" aria-label={`${type} elevation, ${Math.round(progress)}% built`} className={cn("block w-full bg-[#e4e8df]", className)}>
-      <g stroke="#cfd5c9" strokeWidth="0.75">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="xMidYMax slice" role="img" aria-label={t("{0} elevation, {1}% built", t(type), Math.round(progress))} className={cn("block w-full bg-(--drawing-paper)", className)}>
+      <g stroke="var(--drawing-grid)" strokeWidth="0.75">
         {Array.from({ length: 9 }, (_, index) => (
           <line key={index} x1={index * 40} x2={index * 40} y1="0" y2={GROUND} />
         ))}
@@ -25,8 +26,8 @@ export function BuildingElevation({ id, type, progress, className }: { id: strin
         ))}
       </g>
       {shed ? <Shed progress={progress} bays={6 + (seed % 3)} /> : <Block progress={progress} floors={FLOORS[type] ?? 5} bays={4 + (seed % 3)} />}
-      <rect x="0" y={GROUND} width={WIDTH} height={HEIGHT - GROUND} fill="#c4cbbd" />
-      <line x1="0" x2={WIDTH} y1={GROUND} y2={GROUND} stroke="#5f6761" strokeWidth="1.25" />
+      <rect x="0" y={GROUND} width={WIDTH} height={HEIGHT - GROUND} fill="var(--drawing-ground)" />
+      <line x1="0" x2={WIDTH} y1={GROUND} y2={GROUND} stroke="var(--drawing-line)" strokeWidth="1.25" />
     </svg>
   );
 }
@@ -43,7 +44,7 @@ function Block({ progress, floors, bays }: { progress: number; floors: number; b
         const solid = floor < built;
         return (
           <g key={floor}>
-            <rect x={left} y={y} width={bays * bayWidth} height={floorHeight} fill={solid ? "#24533d" : "none"} stroke={solid ? "#f2f3ef" : "#8d968c"} strokeWidth="0.75" strokeDasharray={solid ? undefined : "3 2"} />
+            <rect x={left} y={y} width={bays * bayWidth} height={floorHeight} fill={solid ? "var(--drawing-wall)" : "none"} stroke={solid ? "var(--drawing-seam)" : "var(--drawing-outline)"} strokeWidth="0.75" strokeDasharray={solid ? undefined : "3 2"} />
             {Array.from({ length: bays }, (_, bay) => (
               <rect
                 key={bay}
@@ -51,8 +52,8 @@ function Block({ progress, floors, bays }: { progress: number; floors: number; b
                 y={y + floorHeight * 0.28}
                 width="10"
                 height={floorHeight * (floor === 0 ? 0.72 : 0.46)}
-                fill={solid ? "#cfdccb" : "none"}
-                stroke={solid ? "none" : "#a9b1a6"}
+                fill={solid ? "var(--drawing-window)" : "none"}
+                stroke={solid ? "none" : "var(--drawing-sketch)"}
                 strokeWidth="0.5"
               />
             ))}
@@ -75,8 +76,8 @@ function Shed({ progress, bays }: { progress: number; bays: number }) {
         const solid = bay < built;
         return (
           <g key={bay}>
-            <path d={`M${x} ${GROUND}V${eave}L${x + bayWidth} ${eave - 20}V${GROUND}Z`} fill={solid ? "#24533d" : "none"} stroke={solid ? "#f2f3ef" : "#8d968c"} strokeWidth="0.75" strokeDasharray={solid ? undefined : "3 2"} />
-            <rect x={x + 7} y={GROUND - 22} width="16" height="22" fill={solid ? "#cfdccb" : "none"} stroke={solid ? "none" : "#a9b1a6"} strokeWidth="0.5" />
+            <path d={`M${x} ${GROUND}V${eave}L${x + bayWidth} ${eave - 20}V${GROUND}Z`} fill={solid ? "var(--drawing-wall)" : "none"} stroke={solid ? "var(--drawing-seam)" : "var(--drawing-outline)"} strokeWidth="0.75" strokeDasharray={solid ? undefined : "3 2"} />
+            <rect x={x + 7} y={GROUND - 22} width="16" height="22" fill={solid ? "var(--drawing-window)" : "none"} stroke={solid ? "none" : "var(--drawing-sketch)"} strokeWidth="0.5" />
           </g>
         );
       })}

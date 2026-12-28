@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { Attachment } from "@/types";
 import { randomId } from "@/lib/random-id";
 
@@ -19,7 +20,7 @@ const readAsDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("The file could not be read."));
+    reader.onerror = () => reject(new Error(t("The file could not be read.")));
     reader.readAsDataURL(blob);
   });
 

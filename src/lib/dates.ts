@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { formatDate } from "./format";
 import {
   addDays,
   differenceInCalendarDays,
@@ -27,13 +29,13 @@ export interface DateRange {
 export type RangePreset = "7d" | "30d" | "3m" | "6m" | "year" | "all" | "custom";
 
 export const RANGE_LABELS: Record<RangePreset, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "3m": "Last 3 months",
-  "6m": "Last 6 months",
-  year: "This year",
-  all: "All time",
-  custom: "Custom range",
+  "7d": t("Last 7 days"),
+  "30d": t("Last 30 days"),
+  "3m": t("Last 3 months"),
+  "6m": t("Last 6 months"),
+  year: t("This year"),
+  all: t("All time"),
+  custom: t("Custom range"),
 };
 
 export function presetRange(preset: RangePreset, custom: DateRange = {}): DateRange {
@@ -71,4 +73,4 @@ export function monthsBetween(first: string, last: string): string[] {
 }
 
 export const monthLabel = (key: string, withYear = false) =>
-  format(parseISO(`${key}-01`), withYear ? "MMM yyyy" : "MMM yy");
+  formatDate(parseISO(`${key}-01`), withYear ? "MMM yyyy" : "MMM yy");

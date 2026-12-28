@@ -6,7 +6,7 @@ import { z } from "zod";
 import { SelectField, SwitchField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormSheet } from "@/components/forms/form-sheet";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PERMISSION_ACTIONS } from "@/config/constants";
+import { ACTION_LABELS, PERMISSION_ACTIONS } from "@/config/constants";
 import { MODULE_LABELS } from "@/config/navigation";
 import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
@@ -14,19 +14,20 @@ import { shortLocation } from "@/lib/format";
 import { phone, required } from "@/lib/validation";
 import { userService } from "@/services";
 import { closeModal, type ModalProps } from "@/store/modal-store";
+import { t } from "@/i18n";
 import type { ModuleKey, Permission, PermissionAction } from "@/types";
 
 const userSchema = z
   .object({
-    name: required("Enter a name"),
-    email: z.email("Enter a valid email address"),
+    name: required(t("Enter a name")),
+    email: z.email(t("Enter a valid email address")),
     phone,
-    roleId: required("Choose a role"),
+    roleId: required(t("Choose a role")),
     active: z.boolean(),
     allProjects: z.boolean(),
     projectIds: z.array(z.string()),
   })
-  .refine((value) => value.allProjects || value.projectIds.length > 0, { path: ["projectIds"], message: "Choose at least one project, or allow all projects" });
+  .refine((value) => value.allProjects || value.projectIds.length > 0, { path: ["projectIds"], message: t("Choose at least one project, or allow all projects") });
 type UserValues = z.infer<typeof userSchema>;
 
 export function UserForm({ user }: ModalProps["user"]) {
@@ -47,24 +48,24 @@ export function UserForm({ user }: ModalProps["user"]) {
   const allProjects = useWatch({ control, name: "allProjects" });
   const submit = handleSubmit(async (values) => {
     const input = { ...values, projectIds: values.allProjects ? [] : values.projectIds, photo: user?.photo };
-    if (await run(() => userService.save(input, user?.id), user ? "User saved" : "User created")) closeModal();
+    if (await run(() => userService.save(input, user?.id), user ? t("User saved") : t("User created"))) closeModal();
   });
   return (
-    <FormSheet title={user ? `Edit ${user.name}` : "Create user"} description="Sign-in is added with the backend. For now, a user can be viewed from the account menu." submitLabel={user ? "Save user" : "Create user"} pending={pending} onSubmit={submit}>
+    <FormSheet title={user ? t("Edit {0}", user.name) : t("Create user")} description={t("Sign-in is added with the backend. For now, a user can be viewed from the account menu.")} submitLabel={user ? t("Save user") : t("Create user")} pending={pending} onSubmit={submit}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField control={control} name="name" label="Full name" />
-        <TextField control={control} name="email" label="Email" type="email" />
-        <TextField control={control} name="phone" label="Phone number" type="tel" placeholder="01711-000000" />
-        <SelectField control={control} name="roleId" label="Role" options={db.roles.map((role) => ({ value: role.id, label: role.name, hint: role.description }))} />
-        <SwitchField control={control} name="active" label="Active" hint="Inactive users cannot use the app." className="rounded-md border p-3 sm:col-span-2" />
-        <SwitchField control={control} name="allProjects" label="Access to all projects" hint="Includes projects created later." className="rounded-md border p-3 sm:col-span-2" />
+        <TextField control={control} name="name" label={t("Full name")} />
+        <TextField control={control} name="email" label={t("Email")} type="email" />
+        <TextField control={control} name="phone" label={t("Phone number")} type="tel" placeholder="01711-000000" />
+        <SelectField control={control} name="roleId" label={t("Role")} options={db.roles.map((role) => ({ value: role.id, label: role.name, hint: role.description }))} />
+        <SwitchField control={control} name="active" label={t("Active")} hint={t("Inactive users cannot use the app.")} className="rounded-md border p-3 sm:col-span-2" />
+        <SwitchField control={control} name="allProjects" label={t("Access to all projects")} hint={t("Includes projects created later.")} className="rounded-md border p-3 sm:col-span-2" />
         {!allProjects && (
           <Controller
             control={control}
             name="projectIds"
             render={({ field, fieldState }) => (
               <fieldset className="sm:col-span-2">
-                <legend className="text-[0.8125rem] font-medium">Project access</legend>
+                <legend className="text-[0.8125rem] font-medium">{t("Project access")}</legend>
                 <ul className="mt-1.5 divide-y rounded-md border">
                   {db.projects.map((project) => (
                     <li key={project.id}>
@@ -113,11 +114,11 @@ export function PermissionGrid({ value, onChange, disabled }: { value: Permissio
         <thead>
           <tr className="border-b bg-muted/60 text-xs text-muted-foreground">
             <th scope="col" className="px-3 py-2 text-left font-medium">
-              Module
+              {t("Module")}
             </th>
             {PERMISSION_ACTIONS.map((action) => (
-              <th key={action} scope="col" className="px-2 py-2 font-medium capitalize">
-                {action}
+              <th key={action} scope="col" className="px-2 py-2 font-medium">
+                {ACTION_LABELS[action]}
               </th>
             ))}
           </tr>
@@ -130,7 +131,7 @@ export function PermissionGrid({ value, onChange, disabled }: { value: Permissio
               </th>
               {PERMISSION_ACTIONS.map((action) => (
                 <td key={action} className="px-2 py-2 text-center">
-                  <Checkbox className="mx-auto" aria-label={`${action} ${MODULE_LABELS[module]}`} disabled={disabled} checked={has(module, action)} onCheckedChange={(checked) => onChange?.(togglePermission(value, module, action, checked === true))} />
+                  <Checkbox className="mx-auto" aria-label={`${ACTION_LABELS[action]} ${MODULE_LABELS[module]}`} disabled={disabled} checked={has(module, action)} onCheckedChange={(checked) => onChange?.(togglePermission(value, module, action, checked === true))} />
                 </td>
               ))}
             </tr>
@@ -142,9 +143,9 @@ export function PermissionGrid({ value, onChange, disabled }: { value: Permissio
 }
 
 const roleSchema = z.object({
-  name: required("Enter a role name"),
+  name: required(t("Enter a role name")),
   description: z.string(),
-  permissions: z.custom<Permission[]>((value) => Array.isArray(value) && value.length > 0, "Allow at least one module"),
+  permissions: z.custom<Permission[]>((value) => Array.isArray(value) && value.length > 0, t("Allow at least one module")),
 });
 type RoleValues = z.infer<typeof roleSchema>;
 
@@ -155,19 +156,19 @@ export function RoleForm({ role }: ModalProps["role"]) {
     defaultValues: { name: role?.name ?? "", description: role?.description ?? "", permissions: role?.permissions ?? [{ module: "dashboard", actions: ["view"] }] },
   });
   const submit = handleSubmit(async (values) => {
-    if (await run(() => userService.saveRole(values, role?.id), role ? "Role saved" : "Role created")) closeModal();
+    if (await run(() => userService.saveRole(values, role?.id), role ? t("Role saved") : t("Role created"))) closeModal();
   });
   return (
-    <FormSheet wide title={role ? `Edit ${role.name}` : "Create role"} submitLabel={role ? "Save role" : "Create role"} pending={pending} onSubmit={submit}>
+    <FormSheet wide title={role ? t("Edit {0}", role.name) : t("Create role")} submitLabel={role ? t("Save role") : t("Create role")} pending={pending} onSubmit={submit}>
       <div className="grid grid-cols-1 gap-4">
-        <TextField control={control} name="name" label="Role name" />
-        <TextareaField control={control} name="description" label="Description" optional rows={2} />
+        <TextField control={control} name="name" label={t("Role name")} />
+        <TextareaField control={control} name="description" label={t("Description")} optional rows={2} />
         <Controller
           control={control}
           name="permissions"
           render={({ field, fieldState }) => (
             <div className="grid gap-1.5">
-              <p className="text-[0.8125rem] font-medium">Permissions</p>
+              <p className="text-[0.8125rem] font-medium">{t("Permissions")}</p>
               <PermissionGrid value={field.value} onChange={field.onChange} />
               {fieldState.error && (
                 <p role="alert" className="text-xs text-danger">

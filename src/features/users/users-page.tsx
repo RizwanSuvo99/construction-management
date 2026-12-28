@@ -17,60 +17,61 @@ import { cn } from "@/lib/utils";
 import { userService } from "@/services";
 import { openModal } from "@/store/modal-store";
 import type { User } from "@/types";
+import { t } from "@/i18n";
 import { PermissionGrid } from "./user-forms";
 
-const ActiveBadge = ({ user }: { user: User }) => <Status tone={user.active ? "positive" : "neutral"}>{user.active ? "Active" : "Inactive"}</Status>;
+const ActiveBadge = ({ user }: { user: User }) => <Status tone={user.active ? "positive" : "neutral"}>{user.active ? t("Active") : t("Inactive")}</Status>;
 
 export function UsersPage() {
   const { db, books, can, fmt, user: me } = useApp();
   const { values, set, reset, active, changed } = useFilters({ search: "", role: "", status: "" });
-  const roleOf = (user: User) => db.roles.find((role) => role.id === user.roleId)?.name ?? "No role";
-  const accessOf = (user: User) => (user.allProjects ? "All projects" : user.projectIds.map((id) => books.projects.get(id)?.name).filter(Boolean).join(", ") || "None");
+  const roleOf = (user: User) => db.roles.find((role) => role.id === user.roleId)?.name ?? t("No role");
+  const accessOf = (user: User) => (user.allProjects ? t("All projects") : user.projectIds.map((id) => books.projects.get(id)?.name).filter(Boolean).join(", ") || t("None"));
   const rows = db.users.filter((user) => matches(values.search, user.name, user.email, user.phone) && (!values.role || user.roleId === values.role) && (!values.status || String(user.active) === values.status));
 
   const actions = (user: User) => (
     <RowActions
       label={user.name}
       actions={[
-        { label: "Edit access", icon: Pencil, onSelect: () => openModal("user", { user }), hidden: !can("users", "edit") },
+        { label: t("Edit access"), icon: Pencil, onSelect: () => openModal("user", { user }), hidden: !can("users", "edit") },
         {
-          label: "Delete",
+          label: t("Delete"),
           icon: Trash2,
           destructive: true,
           hidden: !can("users", "delete") || user.id === me.id,
-          onSelect: () => confirm({ title: `Delete ${user.name}?`, description: "They lose access. Their past entries stay in the activity log.", confirmLabel: "Delete user", success: "User deleted", action: () => userService.remove(user.id) }),
+          onSelect: () => confirm({ title: t("Delete {0}?", user.name), description: t("They lose access. Their past entries stay in the activity log."), confirmLabel: t("Delete user"), success: t("User deleted"), action: () => userService.remove(user.id) }),
         },
       ]}
     />
   );
   const columns: Column<User>[] = [
-    { id: "name", header: "User", value: (user) => user.name, cell: (user) => (<span className="flex items-center gap-2.5"><PersonAvatar name={user.name} photo={user.photo} /><span><span className="font-medium">{user.name}</span>{user.id === me.id && <span className="text-muted-foreground"> (you)</span>}<span className="block text-xs text-muted-foreground">{user.email}</span></span></span>) },
-    { id: "role", header: "Role", value: roleOf },
-    { id: "phone", header: "Phone", value: (user) => user.phone, cell: (user) => <span className="num whitespace-nowrap">{user.phone}</span> },
-    { id: "access", header: "Project access", value: accessOf, cell: (user) => <span className="block max-w-80">{accessOf(user)}</span> },
-    { id: "last", header: "Last active", value: (user) => user.lastActiveAt ?? "", cell: (user) => <span className="num whitespace-nowrap">{user.lastActiveAt ? fmt.dateTime(user.lastActiveAt) : "Never"}</span> },
-    { id: "status", header: "Status", value: (user) => (user.active ? "Active" : "Inactive"), cell: (user) => <ActiveBadge user={user} /> },
+    { id: "name", header: t("User"), value: (user) => user.name, cell: (user) => (<span className="flex items-center gap-2.5"><PersonAvatar name={user.name} photo={user.photo} /><span><span className="font-medium">{user.name}</span>{user.id === me.id && <span className="text-muted-foreground">{" "}{t("(you)")}</span>}<span className="block text-xs text-muted-foreground">{user.email}</span></span></span>) },
+    { id: "role", header: t("Role"), value: roleOf },
+    { id: "phone", header: t("Phone"), value: (user) => user.phone, cell: (user) => <span className="num whitespace-nowrap">{user.phone}</span> },
+    { id: "access", header: t("Project access"), value: accessOf, cell: (user) => <span className="block max-w-80">{accessOf(user)}</span> },
+    { id: "last", header: t("Last active"), value: (user) => user.lastActiveAt ?? "", cell: (user) => <span className="num whitespace-nowrap">{user.lastActiveAt ? fmt.dateTime(user.lastActiveAt) : t("Never")}</span> },
+    { id: "status", header: t("Status"), value: (user) => (user.active ? t("Active") : t("Inactive")), cell: (user) => <ActiveBadge user={user} /> },
     { id: "actions", header: "", cell: actions },
   ];
 
   return (
     <>
       <PageHeader
-        title="Users"
-        description="Who can use the app, in which role, and for which projects. To see what someone sees, choose them in the account menu."
+        title={t("Users")}
+        description={t("Who can use the app, in which role, and for which projects. To see what someone sees, choose them in the account menu.")}
         actions={
           can("users", "create") && (
             <Button onClick={() => openModal("user", {})}>
-              <UserPlus /> Create user
+              <UserPlus />{" "}{t("Create user")}
             </Button>
           )
         }
       />
       <Panel flush>
         <div className="border-b p-3">
-          <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder="Search users" active={active} changed={changed} onReset={reset}>
-            <FilterSelect label="Role" value={values.role} onChange={(value) => set("role", value)} options={db.roles.map((role) => ({ value: role.id, label: role.name }))} />
-            <FilterSelect label="Status" value={values.status} onChange={(value) => set("status", value)} options={[{ value: "true", label: "Active" }, { value: "false", label: "Inactive" }]} />
+          <FilterBar search={values.search} onSearch={(value) => set("search", value)} searchPlaceholder={t("Search users")} active={active} changed={changed} onReset={reset}>
+            <FilterSelect label={t("Role")} value={values.role} onChange={(value) => set("role", value)} options={db.roles.map((role) => ({ value: role.id, label: role.name }))} />
+            <FilterSelect label={t("Status")} value={values.status} onChange={(value) => set("status", value)} options={[{ value: "true", label: t("Active") }, { value: "false", label: t("Inactive") }]} />
           </FilterBar>
         </div>
         <DataTable
@@ -78,7 +79,7 @@ export function UsersPage() {
           columns={columns}
           rowId={(user) => user.id}
           initialSort={{ id: "name", desc: false }}
-          empty={{ title: "No users match these filters" }}
+          empty={{ title: t("No users match these filters") }}
           mobile={(user) => (
             <div className="flex items-start gap-3">
               <PersonAvatar name={user.name} photo={user.photo} className="size-10" />
@@ -107,12 +108,12 @@ export function RolesPage() {
   return (
     <>
       <PageHeader
-        title="Roles & permissions"
-        description="A role decides which modules a user can open and what they can do there."
+        title={t("Roles & permissions")}
+        description={t("A role decides which modules a user can open and what they can do there.")}
         actions={
           can("users", "create") && (
             <Button onClick={() => openModal("role", {})}>
-              <Plus /> Create role
+              <Plus />{" "}{t("Create role")}
             </Button>
           )
         }
@@ -135,20 +136,20 @@ export function RolesPage() {
             action={
               <div className="flex gap-2">
                 {!role.system && can("users", "delete") && (
-                  <Button variant="ghost" onClick={() => confirm({ title: `Delete ${role.name}?`, description: "Only a role without users can be deleted.", confirmLabel: "Delete role", success: "Role deleted", action: () => userService.removeRole(role.id) })}>
-                    <Trash2 /> Delete
+                  <Button variant="ghost" onClick={() => confirm({ title: t("Delete {0}?", role.name), description: t("Only a role without users can be deleted."), confirmLabel: t("Delete role"), success: t("Role deleted"), action: () => userService.removeRole(role.id) })}>
+                    <Trash2 />{" "}{t("Delete")}
                   </Button>
                 )}
                 {!locked && can("users", "edit") && (
                   <Button variant="outline" onClick={() => openModal("role", { role })}>
-                    <Pencil /> Edit permissions
+                    <Pencil />{" "}{t("Edit permissions")}
                   </Button>
                 )}
               </div>
             }
           >
             <PermissionGrid value={role.permissions} disabled />
-            {locked && <p className="mt-2 text-[0.8125rem] text-muted-foreground">Super Admin always keeps full access, so the company cannot lock itself out.</p>}
+            {locked && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{t("Super Admin always keeps full access, so the company cannot lock itself out.")}</p>}
           </Panel>
         )}
       </div>

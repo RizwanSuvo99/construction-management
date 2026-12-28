@@ -11,19 +11,20 @@ import type { ProjectFigures } from "@/lib/books";
 import { shortLocation } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { openModal } from "@/store/modal-store";
+import { t } from "@/i18n";
 import type { ModuleKey } from "@/types";
 
 const TABS: { label: string; path: string; module: ModuleKey }[] = [
-  { label: "Overview", path: "", module: "projects" },
-  { label: "Expenses", path: "/expenses", module: "expenses" },
-  { label: "Budget", path: "/budget", module: "projects" },
-  { label: "Materials", path: "/materials", module: "materials" },
-  { label: "Suppliers", path: "/suppliers", module: "suppliers" },
-  { label: "Workforce", path: "/workforce", module: "workforce" },
-  { label: "Payments", path: "/payments", module: "finance" },
-  { label: "Documents", path: "/documents", module: "documents" },
-  { label: "Progress", path: "/progress", module: "projects" },
-  { label: "Activity", path: "/activity", module: "projects" },
+  { label: t("Overview"), path: "", module: "projects" },
+  { label: t("Expenses"), path: "/expenses", module: "expenses" },
+  { label: t("Budget"), path: "/budget", module: "projects" },
+  { label: t("Materials"), path: "/materials", module: "materials" },
+  { label: t("Suppliers"), path: "/suppliers", module: "suppliers" },
+  { label: t("Workforce"), path: "/workforce", module: "workforce" },
+  { label: t("Payments"), path: "/payments", module: "finance" },
+  { label: t("Documents"), path: "/documents", module: "documents" },
+  { label: t("Progress"), path: "/progress", module: "projects" },
+  { label: t("Activity"), path: "/activity", module: "projects" },
 ];
 
 /** Header and tabs around every page of one project. */
@@ -32,7 +33,7 @@ export function ProjectWorkspace({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { books, can } = useApp();
   const project = books.projects.get(id);
-  if (!project) return <NotFound what="project" href="/projects" back="All projects" />;
+  if (!project) return <NotFound what={t("project")} href="/projects" back={t("All projects")} />;
 
   const base = `/projects/${id}`;
   const tabs = TABS.filter((tab) => can(tab.module, "view"));
@@ -45,7 +46,7 @@ export function ProjectWorkspace({ children }: { children: React.ReactNode }) {
           <h1 className="text-xl leading-tight font-semibold">{project.name}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
             <ProjectStatusBadge status={project.status} />
-            {project.archived && <Status tone="neutral">Archived</Status>}
+            {project.archived && <Status tone="neutral">{t("Archived")}</Status>}
             <span className="num">{project.code}</span>
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden /> {shortLocation(project.location)}
@@ -56,18 +57,18 @@ export function ProjectWorkspace({ children }: { children: React.ReactNode }) {
           {can("projects", "edit") && (
             <Button variant="outline" asChild>
               <Link href={`${base}/edit`}>
-                <Pencil /> Edit project
+                <Pencil />{" "}{t("Edit project")}
               </Link>
             </Button>
           )}
           {can("expenses", "create") && !project.archived && (
             <Button onClick={() => openModal("expense", { projectId: id })}>
-              <Plus /> Add expense
+              <Plus />{" "}{t("Add expense")}
             </Button>
           )}
         </div>
       </div>
-      <nav aria-label="Project sections" className="-mx-4 mt-4 mb-5 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0" data-print="hide">
+      <nav aria-label={t("Project sections")} className="-mx-4 mt-4 mb-5 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0" data-print="hide">
         <ul className="flex min-w-max gap-5">
           {tabs.map((tab) => {
             const active = tab.path ? path.startsWith(base + tab.path) : path === base;
@@ -85,7 +86,7 @@ export function ProjectWorkspace({ children }: { children: React.ReactNode }) {
           })}
         </ul>
       </nav>
-      {blocked ? <NotFound what="section" href={base} back="Project overview" /> : children}
+      {blocked ? <NotFound what={t("section")} href={base} back={t("Project overview")} /> : children}
     </>
   );
 }

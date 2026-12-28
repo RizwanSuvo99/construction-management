@@ -9,9 +9,11 @@ import { CategoryManager } from "@/features/expenses/categories-page";
 import { useApp } from "@/hooks/use-app";
 import { cn } from "@/lib/utils";
 import { openModal } from "@/store/modal-store";
+import { AppearanceSection } from "./appearance-section";
 import { CompanySection } from "./company-section";
 import { FormatSection } from "./format-section";
 import { DataSection, LocationSection, NotificationSection, ProjectTypeSection } from "./list-sections";
+import { t } from "@/i18n";
 import { ProfileForm } from "./profile";
 
 function CategorySection() {
@@ -20,7 +22,7 @@ function CategorySection() {
     <>
       {can("expenses", "create") && (
         <Button className="mb-3" onClick={() => openModal("category", {})}>
-          <Plus /> Create category
+          <Plus />{" "}{t("Create category")}
         </Button>
       )}
       <CategoryManager />
@@ -29,14 +31,15 @@ function CategorySection() {
 }
 
 const SECTIONS: { key: string; label: string; view: React.ComponentType }[] = [
-  { key: "company", label: "Company profile", view: CompanySection },
-  { key: "formats", label: "Currency, dates and units", view: FormatSection },
-  { key: "categories", label: "Expense categories", view: CategorySection },
-  { key: "project-types", label: "Project types", view: ProjectTypeSection },
-  { key: "locations", label: "Locations", view: LocationSection },
-  { key: "notifications", label: "Notifications", view: NotificationSection },
-  { key: "profile", label: "Your profile", view: ProfileForm },
-  { key: "data", label: "Sample data", view: DataSection },
+  { key: "company", label: t("Company profile"), view: CompanySection },
+  { key: "appearance", label: t("Language and theme"), view: AppearanceSection },
+  { key: "formats", label: t("Currency, dates and units"), view: FormatSection },
+  { key: "categories", label: t("Expense categories"), view: CategorySection },
+  { key: "project-types", label: t("Project types"), view: ProjectTypeSection },
+  { key: "locations", label: t("Locations"), view: LocationSection },
+  { key: "notifications", label: t("Notifications"), view: NotificationSection },
+  { key: "profile", label: t("Your profile"), view: ProfileForm },
+  { key: "data", label: t("Sample data"), view: DataSection },
 ];
 
 export function SettingsPage() {
@@ -44,9 +47,9 @@ export function SettingsPage() {
   const current = SECTIONS.find((section) => section.key === params.get("section")) ?? SECTIONS[0];
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title={t("Settings")} />
       <div className="grid items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        <nav aria-label={t("Settings sections")} className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           <ul className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">
             {SECTIONS.map((section) => (
               <li key={section.key}>

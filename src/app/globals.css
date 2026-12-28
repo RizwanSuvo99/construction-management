@@ -2,7 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Screen only, so a page printed from the dark theme still comes out as ink on white paper. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *):not(.paper, .paper *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -17,6 +24,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-track: var(--track);
+  --color-overlay: var(--overlay);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -55,7 +64,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+/* A document preview is a sheet of paper, so it keeps the light colours in both themes. */
+:root,
+.paper {
   /* Site-office palette: cured concrete, graphite, formwork green, survey amber. */
   --background: #f2f3ef;
   --foreground: #232826;
@@ -97,6 +108,79 @@
   --sidebar-accent-foreground: #1d4532;
   --sidebar-border: #d5d9d0;
   --sidebar-ring: #4f8a6b;
+  --track: #d9ddd4;
+  --overlay: rgb(35 40 38 / 0.35);
+  --swatch-strength: 100%;
+  --drawing-paper: #e4e8df;
+  --drawing-grid: #cfd5c9;
+  --drawing-ground: #c4cbbd;
+  --drawing-line: #5f6761;
+  --drawing-wall: #24533d;
+  --drawing-seam: #f2f3ef;
+  --drawing-outline: #8d968c;
+  --drawing-window: #cfdccb;
+  --drawing-sketch: #a9b1a6;
+}
+
+/* Night shift: the same graphite and formwork green, stepped for a dark surface. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --background: #161a18;
+    --foreground: #e4e8e3;
+    --card: #1d2220;
+    --card-foreground: #e4e8e3;
+    --popover: #232927;
+    --popover-foreground: #e4e8e3;
+    --primary: #7ab593;
+    --primary-foreground: #10201a;
+    --secondary: #2a312d;
+    --secondary-foreground: #e4e8e3;
+    --muted: #272d2a;
+    --muted-foreground: #a0aaa3;
+    --accent: #2a3830;
+    --accent-foreground: #bfdccb;
+    --destructive: #ec8f7c;
+    --border: #323a36;
+    --input: #47514c;
+    --ring: #5f9d7c;
+    --chart-1: #36a06c;
+    --chart-2: #c5821a;
+    --chart-3: #4a8fc7;
+    --chart-4: #cf5a43;
+    --chart-5: #7d877f;
+    --positive: #7cc49a;
+    --positive-soft: #1f3428;
+    --warning: #e0ae5c;
+    --warning-soft: #3a2e18;
+    --danger: #ec8f7c;
+    --danger-soft: #412520;
+    --info: #8bb8da;
+    --info-soft: #1f303d;
+    --sidebar: #121513;
+    --sidebar-foreground: #ccd3cd;
+    --sidebar-primary: #7ab593;
+    --sidebar-primary-foreground: #10201a;
+    --sidebar-accent: #242b27;
+    --sidebar-accent-foreground: #bfdccb;
+    --sidebar-border: #2a312d;
+    --sidebar-ring: #5f9d7c;
+    --track: #3a433e;
+    --overlay: rgb(0 0 0 / 0.6);
+    --swatch-strength: 58%;
+    --drawing-paper: #202623;
+    --drawing-grid: #2b322e;
+    --drawing-ground: #343d38;
+    --drawing-line: #8d968c;
+    --drawing-wall: #3f7a5c;
+    --drawing-seam: #1d2220;
+    --drawing-outline: #6d776f;
+    --drawing-window: #b9d2bf;
+    --drawing-sketch: #535d56;
+  }
+  .dark .paper {
+    color-scheme: light;
+  }
 }
 
 @layer base {
@@ -110,6 +194,10 @@
     @apply bg-background text-foreground;
     font-size: 0.875rem;
     line-height: 1.45;
+  }
+  /* Bangla stacks vowel signs above and below the line, so it needs more room. */
+  html[lang="bn"] body {
+    line-height: 1.6;
   }
   h1,
   h2,

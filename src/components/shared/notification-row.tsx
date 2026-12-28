@@ -5,15 +5,16 @@ import Link from "next/link";
 import { useApp } from "@/hooks/use-app";
 import { cn } from "@/lib/utils";
 import { settingsService } from "@/services";
+import { t } from "@/i18n";
 import type { AppNotification, NotificationKind } from "@/types";
 
 export const NOTIFICATION_KINDS: Record<NotificationKind, { label: string; hint: string; icon: LucideIcon }> = {
-  "payment-overdue": { label: "Overdue payments", hint: "Bills past their due date with money still owed", icon: AlarmClock },
-  "payment-due": { label: "Upcoming payments", hint: "Bills that fall due soon", icon: ReceiptText },
-  budget: { label: "Budget alerts", hint: "Projects that have spent most of their budget", icon: Wallet },
-  "low-stock": { label: "Low inventory", hint: "Materials at or below their reorder level", icon: PackageX },
-  deadline: { label: "Project deadlines", hint: "Projects close to or past completion date", icon: CalendarClock },
-  progress: { label: "Project updates", hint: "Site progress recorded in the last two weeks", icon: HardHat },
+  "payment-overdue": { label: t("Overdue payments"), hint: t("Bills past their due date with money still owed"), icon: AlarmClock },
+  "payment-due": { label: t("Upcoming payments"), hint: t("Bills that fall due soon"), icon: ReceiptText },
+  budget: { label: t("Budget alerts"), hint: t("Projects that have spent most of their budget"), icon: Wallet },
+  "low-stock": { label: t("Low inventory"), hint: t("Materials at or below their reorder level"), icon: PackageX },
+  deadline: { label: t("Project deadlines"), hint: t("Projects close to or past completion date"), icon: CalendarClock },
+  progress: { label: t("Project updates"), hint: t("Site progress recorded in the last two weeks"), icon: HardHat },
 };
 
 const TONE = { danger: "text-danger", warning: "text-warning", info: "text-info" };
@@ -39,7 +40,7 @@ export function NotificationRow({ item, unread, onOpen }: { item: AppNotificatio
       </span>
       {unread && (
         <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
-          <span className="sr-only">Unread</span>
+          <span className="sr-only">{t("Unread")}</span>
         </span>
       )}
     </Link>

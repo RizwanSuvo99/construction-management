@@ -1,3 +1,4 @@
+import { digits } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, actions, children }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
@@ -72,7 +73,7 @@ export function FigureStrip({ items, className }: { items: Fact[]; className?: s
         <div key={item.label} className={cn("bg-card px-4 py-3", items.length % 2 === 1 && index === items.length - 1 && "col-span-2 md:col-span-1")}>
           <dt className="text-[0.8125rem] text-muted-foreground">{item.label}</dt>
           <dd className={cn("mt-0.5 text-lg leading-tight font-semibold", item.tone === "danger" && "text-danger", item.tone === "positive" && "text-positive")}>
-            {item.value}
+            {typeof item.value === "number" ? digits(item.value) : item.value}
           </dd>
           {item.note && <dd className="mt-0.5 text-xs text-muted-foreground">{item.note}</dd>}
         </div>
@@ -88,7 +89,7 @@ export function DetailList({ items, columns = 1 }: { items: Fact[]; columns?: 1 
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
-          <dd className="mt-0.5 break-words">{item.value}</dd>
+          <dd className="mt-0.5 break-words">{typeof item.value === "number" ? digits(item.value) : item.value}</dd>
           {item.note && <dd className="text-xs text-muted-foreground">{item.note}</dd>}
         </div>
       ))}

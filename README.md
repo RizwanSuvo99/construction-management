@@ -11,6 +11,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # production build
 npm run lint
+npm run check:translations   # lists text without a Bangla translation
 ```
 
 ## How it is organised
@@ -24,6 +25,7 @@ npm run lint
 | `src/lib/books.ts` | Every financial calculation: totals, dues, stock, ledger. |
 | `src/data` | Sample data and the list of divisions, districts and upazilas. |
 | `src/store` | In-memory database state and the open form. |
+| `src/i18n` | Bangla dictionary and the `t()` function. |
 | `src/types` | Interfaces for every record. |
 
 ## How the money works
@@ -35,6 +37,14 @@ npm run lint
 - Paid, due and status are always calculated, never stored.
 - Wages are Labor expenses linked to an employee. Material purchases are expenses that also add stock, so nothing is counted twice.
 - The ledger is a cash book: it lists investments and payments. Unpaid bills are not in it.
+
+## Language and theme
+
+The app runs in English or Bangla, with a light, dark or device-matched theme. Both are switched from the top bar, the account menu or **Settings > Language and theme**, and are remembered per browser.
+
+- Wrap interface text in `t("English text {0}", value)` and add the Bangla to `src/i18n/bn`. The English sentence is the key.
+- Records are stored in English or as typed. Built-in choices such as units, statuses, categories and places are translated when shown. Names and notes people type are not translated.
+- Colours come from the tokens in `src/app/globals.css`, which has one set for each theme. Printed pages and voucher previews always use the light set.
 
 ## Connecting a backend
 

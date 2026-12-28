@@ -13,9 +13,12 @@ import { MODULE_LABELS, NAV_ITEMS } from "@/config/navigation";
 import { ModalHost } from "@/features/modal-host";
 import { AppProvider, useApp } from "@/hooks/use-app";
 import { loadDatabase } from "@/store/database-store";
+import { useTabTitle } from "./breadcrumbs";
 import { GlobalSearch } from "./global-search";
 import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
+import { t } from "@/i18n";
+import { useTranslation } from "@/i18n/use-translation";
 import { Topbar } from "./topbar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -57,6 +60,7 @@ function useCollapsed() {
 function Frame({ children }: { children: React.ReactNode }) {
   const [collapsed, toggle] = useCollapsed();
   const [searching, setSearching] = useState(false);
+  useTabTitle();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -72,7 +76,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <a href="#content" className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <Sidebar collapsed={collapsed} onToggle={toggle} />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -97,12 +101,12 @@ function ModuleGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="rounded-md border bg-card">
         <EmptyState
-          title={`The ${role?.name ?? "current"} role cannot open ${MODULE_LABELS[item.module]}`}
-          description="A Super Admin can change this under User management, or you can switch user from the account menu."
+          title={t("The {0} role cannot open {1}", role?.name ?? t("current"), MODULE_LABELS[item.module])}
+          description={t("A Super Admin can change this under User management, or you can switch user from the account menu.")}
           action={
             fallback && (
               <Button asChild variant="outline">
-                <Link href={fallback.href}>Go to {fallback.label}</Link>
+                <Link href={fallback.href}>{t("Go to {0}", fallback.label)}</Link>
               </Button>
             )
           }
@@ -113,11 +117,14 @@ function ModuleGate({ children }: { children: React.ReactNode }) {
   return children;
 }
 
+const OPENING = "Opening the books";
+
 function LoadingScreen() {
+  const translate = useTranslation();
   return (
     <div className="flex min-h-dvh" aria-busy="true">
       <span className="sr-only" role="status">
-        Opening the books
+        {translate(OPENING)}
       </span>
       <div className="hidden w-60 border-r border-sidebar-border bg-sidebar lg:block" />
       <div className="flex-1">
@@ -135,7 +142,7 @@ function LoadingScreen() {
 function FailedScreen() {
   return (
     <div className="flex min-h-dvh items-center justify-center">
-      <EmptyState title="The records could not be loaded" description="Check that this browser allows site storage, then try again." action={<Button onClick={() => void loadDatabase()}>Try again</Button>} />
+      <EmptyState title={t("The records could not be loaded")} description={t("Check that this browser allows site storage, then try again.")} action={<Button onClick={() => void loadDatabase()}>{t("Try again")}</Button>} />
     </div>
   );
 }

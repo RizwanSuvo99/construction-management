@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { closeModal } from "@/store/modal-store";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /** Side sheet for record forms: the page stays in view, the actions stay in reach. */
@@ -39,10 +40,10 @@ export function FormSheet({
           <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
           <div className="flex justify-end gap-2 border-t bg-muted/50 px-5 py-3">
             <Button type="button" variant="outline" disabled={pending} onClick={closeModal}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending ? "Saving" : submitLabel}
+              {pending ? t("Saving") : submitLabel}
             </Button>
           </div>
         </form>

@@ -15,6 +15,7 @@ import { plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { categoryService } from "@/services";
 import { openModal } from "@/store/modal-store";
+import { t } from "@/i18n";
 import type { ExpenseCategory } from "@/types";
 
 /** Category list with totals. Also shown inside Settings. */
@@ -50,7 +51,7 @@ function CategoryRow({ category, nested }: { category: ExpenseCategory; nested?:
         <Link href={`/expenses/categories/${category.id}`} className={cn("underline-offset-3 hover:underline", !nested && "font-medium")}>
           {category.name}
         </Link>
-        {!category.active && <Status tone="neutral" className="ml-2">Disabled</Status>}
+        {!category.active && <Status tone="neutral" className="ml-2">{t("Disabled")}</Status>}
         <p className="truncate text-[0.8125rem] text-muted-foreground">{category.description}</p>
       </div>
       <div className="num shrink-0 text-right">
@@ -60,22 +61,22 @@ function CategoryRow({ category, nested }: { category: ExpenseCategory; nested?:
       <RowActions
         label={category.name}
         actions={[
-          { label: "View expenses", icon: ChevronRight, href: `/expenses/categories/${category.id}` },
-          { label: "Add subcategory", icon: Plus, onSelect: () => openModal("category", { parentId: category.id }), hidden: nested || !can("expenses", "create") },
-          { label: "Edit", icon: Pencil, onSelect: () => openModal("category", { category }), hidden: !can("expenses", "edit") },
+          { label: t("View expenses"), icon: ChevronRight, href: `/expenses/categories/${category.id}` },
+          { label: t("Add subcategory"), icon: Plus, onSelect: () => openModal("category", { parentId: category.id }), hidden: nested || !can("expenses", "create") },
+          { label: t("Edit"), icon: Pencil, onSelect: () => openModal("category", { category }), hidden: !can("expenses", "edit") },
           {
-            label: category.active ? "Disable" : "Enable",
+            label: category.active ? t("Disable") : t("Enable"),
             icon: Power,
-            onSelect: () => void run(() => categoryService.setActive(category.id, !category.active), category.active ? "Category disabled" : "Category enabled"),
+            onSelect: () => void run(() => categoryService.setActive(category.id, !category.active), category.active ? t("Category disabled") : t("Category enabled")),
             hidden: !can("expenses", "edit"),
           },
           {
-            label: "Delete",
+            label: t("Delete"),
             icon: Trash2,
             destructive: true,
             hidden: !can("expenses", "delete"),
             onSelect: () =>
-              confirm({ title: `Delete ${category.name}?`, description: "Only a category without bills can be deleted.", confirmLabel: "Delete category", success: "Category deleted", action: () => categoryService.remove(category.id) }),
+              confirm({ title: t("Delete {0}?", category.name), description: t("Only a category without bills can be deleted."), confirmLabel: t("Delete category"), success: t("Category deleted"), action: () => categoryService.remove(category.id) }),
           },
         ]}
       />
@@ -88,12 +89,12 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader
-        title="Expense categories"
-        description="Open a category to see its bills across all projects. Disabled categories keep their history but no longer appear in forms."
+        title={t("Expense categories")}
+        description={t("Open a category to see its bills across all projects. Disabled categories keep their history but no longer appear in forms.")}
         actions={
           can("expenses", "create") && (
             <Button onClick={() => openModal("category", {})}>
-              <Plus /> Create category
+              <Plus />{" "}{t("Create category")}
             </Button>
           )
         }

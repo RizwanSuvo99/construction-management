@@ -10,6 +10,7 @@ import { AddExpenseButton, ExpenseTable } from "@/features/expenses/expense-tabl
 import { useApp } from "@/hooks/use-app";
 import { inCategory } from "@/lib/books";
 import { CategoryBreakdown } from "./overview-tab";
+import { t } from "@/i18n";
 import { useProject, useProjectBills } from "./workspace";
 
 export function ProjectExpenses() {
@@ -18,7 +19,7 @@ export function ProjectExpenses() {
   return (
     <div className="grid grid-cols-1 gap-4">
       {bills.length > 0 && (
-        <Panel title="By category" description="Open a category for its bills, vouchers and dues.">
+        <Panel title={t("By category")} description={t("Open a category for its bills, vouchers and dues.")}>
           <CategoryBreakdown />
         </Panel>
       )}
@@ -34,24 +35,24 @@ export function ProjectCategoryExpenses() {
   const { project, budget } = useProject();
   const all = useProjectBills();
   const category = books.categories.get(categoryId);
-  if (!category) return <NotFound what="category" href={`/projects/${project.id}/expenses`} back="Project expenses" />;
+  if (!category) return <NotFound what={t("category")} href={`/projects/${project.id}/expenses`} back={t("Project expenses")} />;
   const bills = all.filter((bill) => inCategory(bill, category.id));
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href={`/projects/${project.id}/expenses`} className="mb-2 inline-flex items-center gap-1 text-[0.8125rem] text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-3.5" aria-hidden /> All project expenses
+            <ArrowLeft className="size-3.5" aria-hidden />{" "}{t("All project expenses")}
           </Link>
           <h2 className="text-lg font-semibold">
-            <CategoryTitle category={category}>{category.name} expenses</CategoryTitle>
+            <CategoryTitle category={category}>{t("{0} expenses", category.name)}</CategoryTitle>
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link href={`/expenses/categories/${category.id}`} className="text-[0.8125rem] font-medium text-primary underline-offset-3 hover:underline">
-            {category.name} in all projects
+            {t("{0} in all projects", category.name)}
           </Link>
-          {!project.archived && <AddExpenseButton projectId={project.id} categoryId={category.id} label={`Add ${category.name.toLowerCase()} expense`} />}
+          {!project.archived && <AddExpenseButton projectId={project.id} categoryId={category.id} label={t("Add {0} expense", category.name.toLowerCase())} />}
         </div>
       </div>
       <CategoryFigures bills={bills} budget={budget} />

@@ -2,6 +2,7 @@ import { sum } from "@/lib/books";
 import { commit, getDb } from "@/store/database-store";
 import type { Expense, ExpenseCategory, Payment, PaymentMethod } from "@/types";
 import { type Operation, ServiceError } from "./data-source";
+import { t } from "@/i18n";
 import { assertCan, findOrFail, logEntry, newId, nextNumber } from "./shared";
 
 export type ExpenseInput = Omit<Expense, "id" | "number" | "amount">;
@@ -54,7 +55,7 @@ function assertStockCovers(expenseId: string, next?: Expense) {
   );
   if (rest + (unchangedPlace && next ? next.quantity : 0) < -0.001) {
     const material = materials.find((item) => item.id === existing.materialId);
-    throw new ServiceError(`Some of this ${material?.name ?? "material"} has already been used on site. Correct the stock usage first.`);
+    throw new ServiceError(t("Some of this {0} has already been used on site. Correct the stock usage first.", material?.name ?? t("material")));
   }
 }
 
@@ -63,7 +64,7 @@ export const expenseService = {
     assertCan("expenses", "create");
     const { expenses, payments } = getDb();
     const amount = billTotal(input.quantity, input.unitPrice);
-    if (firstPayment && firstPayment.amount > amount) throw new ServiceError("The paid amount is more than the bill total.");
+    if (firstPayment && firstPayment.amount > amount) throw new ServiceError(t("The paid amount is more than the bill total."));
     const expense: Expense = { ...input, id: newId("exp"), number: nextNumber("EXP", expenses.map((row) => row.number)), amount };
     const operations: Operation[] = [{ type: "put", collection: "expenses", record: expense }, ...syncStock(expense)];
     if (firstPayment && firstPayment.amount > 0) {
@@ -89,7 +90,7 @@ export const expenseService = {
     const current = findOrFail(getDb().expenses, id, "expense");
     const expense: Expense = { ...current, ...input, amount: billTotal(input.quantity, input.unitPrice) };
     if (expense.amount < paidAgainst(id)) {
-      throw new ServiceError("The new total is less than what has already been paid. Remove a payment first.");
+      throw new ServiceError(t("The new total is less than what has already been paid. Remove a payment first."));
     }
     assertStockCovers(id, expense);
     await commit([
@@ -126,9 +127,9 @@ export const categoryService = {
     const clash = categories.some(
       (item) => item.id !== id && item.parentId === input.parentId && item.name.toLowerCase() === name.toLowerCase(),
     );
-    if (clash) throw new ServiceError(`A category named ${name} already exists.`);
+    if (clash) throw new ServiceError(t("A category named {0} already exists.", name));
     if (id && input.parentId && categories.some((item) => item.parentId === id)) {
-      throw new ServiceError("This category has subcategories, so it cannot become one itself.");
+      throw new ServiceError(t("This category has subcategories, so it cannot become one itself."));
     }
     await commit([
       { type: "put", collection: "categories", record: { ...input, name, id: id ?? newId("cat") } },
@@ -150,10 +151,10 @@ export const categoryService = {
     const { categories, expenses, materials } = getDb();
     const category = findOrFail(categories, id, "category");
     if (expenses.some((row) => row.categoryId === id)) {
-      throw new ServiceError(`${category.name} has bills booked under it. Disable it instead.`);
+      throw new ServiceError(t("{0} has bills booked under it. Disable it instead.", category.name));
     }
-    if (categories.some((row) => row.parentId === id)) throw new ServiceError(`Delete the subcategories of ${category.name} first.`);
-    if (materials.some((row) => row.expenseCategoryId === id)) throw new ServiceError(`${category.name} is used by the material catalog.`);
+    if (categories.some((row) => row.parentId === id)) throw new ServiceError(t("Delete the subcategories of {0} first.", category.name));
+    if (materials.some((row) => row.expenseCategoryId === id)) throw new ServiceError(t("{0} is used by the material catalog.", category.name));
     await commit([
       { type: "delete", collection: "categories", id },
       logEntry({ action: "deleted", module: "expenses", record: category.name, description: "Deleted an expense category" }),

@@ -18,6 +18,7 @@ import { useApp } from "@/hooks/use-app";
 import { plural } from "@/lib/format";
 import { settingsService } from "@/services";
 import type { NotificationKind, Settings } from "@/types";
+import { t } from "@/i18n";
 import { ListEditor } from "./list-editor";
 
 export function ProjectTypeSection() {
@@ -25,8 +26,8 @@ export function ProjectTypeSection() {
   const { run } = useAction();
   const used = new Set(db.projects.map((project) => project.type));
   return (
-    <Panel title="Project types" description="Offered when creating a project. A type in use cannot be removed.">
-      <ListEditor values={settings.projectTypes} itemName="project type" locked={!can("settings", "edit")} blocked={(value) => (used.has(value) ? "in use" : undefined)} onChange={(projectTypes) => run(() => settingsService.update({ projectTypes }, "Project types"), "Project types updated")} />
+    <Panel title={t("Project types")} description={t("Offered when creating a project. A type in use cannot be removed.")}>
+      <ListEditor values={settings.projectTypes} itemName={t("project type")} locked={!can("settings", "edit")} blocked={(value) => (used.has(value) ? t("in use") : undefined)} onChange={(projectTypes) => run(() => settingsService.update({ projectTypes }, "Project types"), t("Project types updated"))} />
     </Panel>
   );
 }
@@ -41,7 +42,7 @@ export function LocationSection() {
   const inUse = new Set(db.projects.filter((project) => project.location.district === district).map((project) => project.location.upazila));
   return (
     <div className="grid grid-cols-1 gap-4">
-      <Panel title="Divisions you work in" description="Only these are offered when creating a project. Bangladesh is the default country.">
+      <Panel title={t("Divisions you work in")} description={t("Only these are offered when creating a project. Bangladesh is the default country.")}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {DIVISIONS.map((name) => {
             const on = settings.divisions.includes(name);
@@ -51,9 +52,9 @@ export function LocationSection() {
                   <Checkbox
                     checked={on}
                     disabled={locked || pending || (on && settings.divisions.length === 1)}
-                    onCheckedChange={() => void run(() => settingsService.update({ divisions: on ? settings.divisions.filter((item) => item !== name) : [...settings.divisions, name].sort() }, "Divisions"), "Divisions updated")}
+                    onCheckedChange={() => void run(() => settingsService.update({ divisions: on ? settings.divisions.filter((item) => item !== name) : [...settings.divisions, name].sort() }, "Divisions"), t("Divisions updated"))}
                   />
-                  <span className="flex-1">{name}</span>
+                  <span className="flex-1">{t(name)}</span>
                   <span className="text-xs text-muted-foreground">{plural(districtsOf(name).length, "district")}</span>
                 </label>
               </li>
@@ -61,10 +62,10 @@ export function LocationSection() {
           })}
         </ul>
       </Panel>
-      <Panel title="Extra upazilas and thanas" description="Add a place that is missing from the built-in list.">
+      <Panel title={t("Extra upazilas and thanas")} description={t("Add a place that is missing from the built-in list.")}>
         <div className="mb-4 flex flex-wrap gap-2">
           <Combobox
-            label="Division"
+            label={t("Division")}
             className="w-44"
             value={division}
             onChange={(value) => {
@@ -73,18 +74,18 @@ export function LocationSection() {
             }}
             options={asOptions(DIVISIONS)}
           />
-          <Combobox label="District" className="w-44" value={district} onChange={setDistrict} options={asOptions(districtsOf(division))} />
+          <Combobox label={t("District")} className="w-44" value={district} onChange={setDistrict} options={asOptions(districtsOf(division))} />
         </div>
         <ListEditor
           key={district}
           values={custom}
-          itemName="upazila or thana"
+          itemName={t("upazila or thana")}
           locked={locked}
-          blocked={(value) => (inUse.has(value) ? "in use" : undefined)}
-          onChange={(values) => run(() => settingsService.update({ customUpazilas: { ...settings.customUpazilas, [district]: values } }, "Locations"), "Locations updated")}
+          blocked={(value) => (inUse.has(value) ? t("in use") : undefined)}
+          onChange={(values) => run(() => settingsService.update({ customUpazilas: { ...settings.customUpazilas, [district]: values } }, "Locations"), t("Locations updated"))}
         />
         <p className="mt-4 text-[0.8125rem] text-muted-foreground">
-          Built in for {district}: {upazilasOf(division, district).join(", ")}
+          {t("Built in for {0}: {1}", t(district), upazilasOf(division, district).map((name) => t(name)).join(", "))}
         </p>
       </Panel>
     </div>
@@ -98,10 +99,10 @@ export function NotificationSection() {
   const { run } = useAction();
   const locked = !can("settings", "edit");
   const rules = settings.notifications;
-  const save = (patch: Partial<Rules>) => void run(() => settingsService.update({ notifications: { ...rules, ...patch } }, "Notification preferences"), "Preferences saved");
+  const save = (patch: Partial<Rules>) => void run(() => settingsService.update({ notifications: { ...rules, ...patch } }, "Notification preferences"), t("Preferences saved"));
   return (
     <div className="grid grid-cols-1 gap-4">
-      <Panel title="What to notify about" flush>
+      <Panel title={t("What to notify about")} flush>
         <ul className="divide-y">
           {(Object.keys(NOTIFICATION_KINDS) as NotificationKind[]).map((kind) => (
             <li key={kind} className="flex items-center justify-between gap-4 px-4 py-3">
@@ -114,11 +115,11 @@ export function NotificationSection() {
           ))}
         </ul>
       </Panel>
-      <Panel title="When to notify">
+      <Panel title={t("When to notify")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <RuleField label="Budget alert at" suffix="% spent" value={rules.budgetThreshold} min={10} max={100} disabled={locked} onSave={(budgetThreshold) => save({ budgetThreshold })} />
-          <RuleField label="Payments due within" suffix="days" value={rules.dueWithinDays} min={1} max={90} disabled={locked} onSave={(dueWithinDays) => save({ dueWithinDays })} />
-          <RuleField label="Project deadlines within" suffix="days" value={rules.deadlineWithinDays} min={1} max={365} disabled={locked} onSave={(deadlineWithinDays) => save({ deadlineWithinDays })} />
+          <RuleField label={t("Budget alert at")} suffix={t("% spent")} value={rules.budgetThreshold} min={10} max={100} disabled={locked} onSave={(budgetThreshold) => save({ budgetThreshold })} />
+          <RuleField label={t("Payments due within")} suffix={t("days")} value={rules.dueWithinDays} min={1} max={90} disabled={locked} onSave={(dueWithinDays) => save({ dueWithinDays })} />
+          <RuleField label={t("Project deadlines within")} suffix={t("days")} value={rules.deadlineWithinDays} min={1} max={365} disabled={locked} onSave={(deadlineWithinDays) => save({ deadlineWithinDays })} />
         </div>
       </Panel>
     </div>
@@ -150,9 +151,9 @@ function RuleField({ label, suffix, value, min, max, disabled, onSave }: { label
 export function DataSection() {
   const { db, can } = useApp();
   return (
-    <Panel title="Sample data" description="This version has no server or database. Everything you add or change stays in this browser only, and clearing site data removes it.">
+    <Panel title={t("Sample data")} description={t("This version has no server or database. Everything you add or change stays in this browser only, and clearing site data removes it.")}>
       <p>
-        Currently holding {plural(db.projects.length, "project")}, {plural(db.expenses.length, "expense")} and {plural(db.payments.length, "payment")}.
+        {t("Currently holding {0}, {1} and {2}.", plural(db.projects.length, "project"), plural(db.expenses.length, "expense"), plural(db.payments.length, "payment"))}
       </p>
       <Button
         className="mt-4"
@@ -160,15 +161,15 @@ export function DataSection() {
         disabled={!can("settings", "delete")}
         onClick={() =>
           confirm({
-            title: "Restore the sample data?",
-            description: "Every change made in this browser is discarded and the original sample records come back. This cannot be undone.",
-            confirmLabel: "Restore sample data",
-            success: "Sample data restored",
+            title: t("Restore the sample data?"),
+            description: t("Every change made in this browser is discarded and the original sample records come back. This cannot be undone."),
+            confirmLabel: t("Restore sample data"),
+            success: t("Sample data restored"),
             action: () => settingsService.restoreSampleData(),
           })
         }
       >
-        <RotateCcw /> Restore sample data
+        <RotateCcw />{" "}{t("Restore sample data")}
       </Button>
     </Panel>
   );

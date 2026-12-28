@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types";
+import { t } from "@/i18n";
 import { FileInput } from "./file-input";
 
 interface FieldProps<T extends FieldValues> {
@@ -26,7 +27,7 @@ function FieldFrame({ id, label, hint, optional, error, className, children }: {
     <div className={cn("grid min-w-0 content-start gap-1.5", className)}>
       <Label htmlFor={id} className="text-[0.8125rem] leading-snug">
         {label}
-        {optional && <span className="font-normal text-muted-foreground">(optional)</span>}
+        {optional && <span className="font-normal text-muted-foreground">{t("(optional)")}</span>}
       </Label>
       {children}
       {error ? (
@@ -174,4 +175,4 @@ export function FileField<T extends FieldValues>({ control, name, accept, multip
 export const IMAGE_TYPES = "image/*";
 export const DOCUMENT_FILES = "application/pdf,image/*";
 
-export const asOptions = (values: readonly string[]): Option[] => values.map((value) => ({ value, label: value }));
+export const asOptions = (values: readonly string[]): Option[] => values.map((value) => ({ value, label: t(value) }));

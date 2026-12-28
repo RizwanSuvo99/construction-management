@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { settingsService } from "@/services";
+import { t } from "@/i18n";
 import type { NotificationKind } from "@/types";
 
 export function NotificationsPage() {
@@ -20,20 +21,20 @@ export function NotificationsPage() {
   return (
     <>
       <PageHeader
-        title="Notifications"
-        description="Worked out from current bills, budgets, stock and dates. An alert goes away once its cause is dealt with."
+        title={t("Notifications")}
+        description={t("Worked out from current bills, budgets, stock and dates. An alert goes away once its cause is dealt with.")}
         actions={
           <>
             {can("settings", "edit") && (
               <Button variant="ghost" asChild>
-                <Link href="/settings?section=notifications">Preferences</Link>
+                <Link href="/settings?section=notifications">{t("Preferences")}</Link>
               </Button>
             )}
             <Button variant="outline" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(!unreadOnly)}>
-              {unreadOnly ? "Show all" : `Unread only (${unread.length})`}
+              {unreadOnly ? t("Show all") : t("Unread only ({0})", unread.length)}
             </Button>
-            <Button disabled={!unread.length || pending} onClick={() => void run(() => settingsService.markRead(unread.map((item) => item.id)), "All marked as read")}>
-              Mark all read
+            <Button disabled={!unread.length || pending} onClick={() => void run(() => settingsService.markRead(unread.map((item) => item.id)), t("All marked as read"))}>
+              {t("Mark all read")}
             </Button>
           </>
         }
@@ -56,7 +57,7 @@ export function NotificationsPage() {
         </div>
       ) : (
         <Panel>
-          <EmptyState title={unreadOnly ? "You have read everything" : "Nothing needs your attention"} />
+          <EmptyState title={unreadOnly ? t("You have read everything") : t("Nothing needs your attention")} />
         </Panel>
       )}
     </>

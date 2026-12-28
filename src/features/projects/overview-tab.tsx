@@ -11,8 +11,9 @@ import { ActivityFeed } from "@/features/activity/activity-feed";
 import { DueList } from "@/features/finance/due-list";
 import { useApp } from "@/hooks/use-app";
 import { totalsByCategory, upcomingBills } from "@/lib/books";
-import { percent, plural } from "@/lib/format";
+import { percent, plural, unitName } from "@/lib/format";
 import { ProjectCover } from "./projects-page";
+import { digits, t } from "@/i18n";
 import { useProject, useProjectBills } from "./workspace";
 
 const More = ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -63,45 +64,45 @@ export function OverviewTab() {
           <ProjectCover row={row} className="h-44 border-b" />
           <div className="p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-2xl font-semibold">{percent(row.progress)} built</p>
-              <More href={`${base}/progress`}>Stages</More>
+              <p className="text-2xl font-semibold">{t("{0} built", percent(row.progress))}</p>
+              <More href={`${base}/progress`}>{t("Stages")}</More>
             </div>
             <StageStrip stages={row.stages} className="mt-2" />
-            <p className="mt-2 text-[0.8125rem] text-muted-foreground">{currentStage ? `Now at ${currentStage.name.toLowerCase()}, ${currentStage.percent}% done` : "All stages are complete"}</p>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">{currentStage ? t("Now at {0}, {1}% done", currentStage.name.toLowerCase(), currentStage.percent) : t("All stages are complete")}</p>
           </div>
         </div>
         <div className="grid content-start gap-4">
           <FigureStrip
             items={[
-              { label: "Project budget", value: fmt.compact(row.budget), note: `Land ${fmt.compact(project.budget.land)}` },
-              { label: "Total investment", value: fmt.compact(row.invested), note: `Land ${fmt.compact(row.landInvested)}` },
-              { label: "Total expenditure", value: fmt.compact(row.spent), note: `${fmt.compact(row.paid)} paid` },
-              { label: "Remaining budget", value: fmt.compact(row.remaining), tone: row.remaining < 0 ? "danger" : undefined, note: "Budget minus expenditure" },
-              { label: "Outstanding", value: fmt.compact(row.outstanding), note: "Billed, not yet paid" },
-              { label: "Available funds", value: fmt.compact(row.available), tone: row.available < 0 ? "danger" : undefined, note: "Invested minus paid" },
+              { label: t("Project budget"), value: fmt.compact(row.budget), note: t("Land {0}", fmt.compact(project.budget.land)) },
+              { label: t("Total investment"), value: fmt.compact(row.invested), note: t("Land {0}", fmt.compact(row.landInvested)) },
+              { label: t("Total expenditure"), value: fmt.compact(row.spent), note: t("{0} paid", fmt.compact(row.paid)) },
+              { label: t("Remaining budget"), value: fmt.compact(row.remaining), tone: row.remaining < 0 ? "danger" : undefined, note: t("Budget minus expenditure") },
+              { label: t("Outstanding"), value: fmt.compact(row.outstanding), note: t("Billed, not yet paid") },
+              { label: t("Available funds"), value: fmt.compact(row.available), tone: row.available < 0 ? "danger" : undefined, note: t("Invested minus paid") },
             ]}
             className="lg:grid-cols-3"
           />
-          <Panel title="Budget against progress" action={<More href={`${base}/budget`}>Budget details</More>}>
+          <Panel title={t("Budget against progress")} action={<More href={`${base}/budget`}>{t("Budget details")}</More>}>
             <BudgetMeter used={row.used} progress={row.progress} className="h-3" />
             <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-              {percent(row.used)} of the budget is spent and {percent(row.progress)} of the work is done, marked by the line.
+              {t("{0} of the budget is spent and {1} of the work is done, marked by the line.", percent(row.used), percent(row.progress))}
             </p>
           </Panel>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <Panel title="Expense breakdown" description="Open a category to see its bills for this project." action={<More href={`${base}/expenses`}>All expenses</More>}>
+        <Panel title={t("Expense breakdown")} description={t("Open a category to see its bills for this project.")} action={<More href={`${base}/expenses`}>{t("All expenses")}</More>}>
           <CategoryBreakdown limit={8} />
         </Panel>
-        <Panel title="Upcoming payments" flush action={can("finance", "view") && <More href={`${base}/payments`}>All payments</More>}>
+        <Panel title={t("Upcoming payments")} flush action={can("finance", "view") && <More href={`${base}/payments`}>{t("All payments")}</More>}>
           <DueList bills={upcomingBills(bills).slice(0, 6)} showProject={false} />
         </Panel>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="Recent expenses" flush>
+        <Panel title={t("Recent expenses")} flush>
           {recent.length ? (
             <ul className="divide-y">
               {recent.map((bill) => (
@@ -120,35 +121,35 @@ export function OverviewTab() {
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-8 text-center text-muted-foreground">No expenses recorded yet.</p>
+            <p className="px-4 py-8 text-center text-muted-foreground">{t("No expenses recorded yet.")}</p>
           )}
         </Panel>
-        <Panel title="Recent activity" flush action={<More href={`${base}/activity`}>Full history</More>}>
+        <Panel title={t("Recent activity")} flush action={<More href={`${base}/activity`}>{t("Full history")}</More>}>
           <ActivityFeed entries={db.activity.filter((entry) => entry.projectId === project.id)} limit={5} />
         </Panel>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="Project information">
-          <p className="mb-4 max-w-[70ch]">{project.description || "No description."}</p>
+        <Panel title={t("Project information")}>
+          <p className="mb-4 max-w-[70ch]">{project.description || t("No description.")}</p>
           <DetailList
             columns={2}
             items={[
-              { label: "Type", value: project.type },
-              { label: "Project manager", value: manager?.name ?? "Not assigned" },
-              { label: "Start date", value: fmt.date(project.startDate) },
-              { label: "Expected completion", value: fmt.date(project.expectedEndDate) },
-              ...(project.actualEndDate ? [{ label: "Actual completion", value: fmt.date(project.actualEndDate) }] : []),
-              { label: "Address", value: location.address },
-              { label: "Area", value: [location.area, location.union].filter(Boolean).join(", ") || "Not specified" },
-              { label: "Upazila, district, division", value: `${location.upazila}, ${location.district}, ${location.division}` },
+              { label: t("Type"), value: t(project.type) },
+              { label: t("Project manager"), value: manager?.name ?? t("Not assigned") },
+              { label: t("Start date"), value: fmt.date(project.startDate) },
+              { label: t("Expected completion"), value: fmt.date(project.expectedEndDate) },
+              ...(project.actualEndDate ? [{ label: t("Actual completion"), value: fmt.date(project.actualEndDate) }] : []),
+              { label: t("Address"), value: location.address },
+              { label: t("Area"), value: [location.area, location.union].filter(Boolean).join(", ") || t("Not specified") },
+              { label: t("Upazila, district, division"), value: [location.upazila, location.district, location.division].map((name) => t(name)).join(", ") },
               ...(location.latitude !== undefined && location.longitude !== undefined
                 ? [
                     {
-                      label: "Map coordinates",
+                      label: t("Map coordinates"),
                       value: (
                         <a className="num inline-flex items-center gap-1 text-primary underline-offset-3 hover:underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=16/${location.latitude}/${location.longitude}`}>
-                          {location.latitude}, {location.longitude} <ExternalLink className="size-3" aria-hidden />
+                          {digits(`${location.latitude}, ${location.longitude}`)} <ExternalLink className="size-3" aria-hidden />
                         </a>
                       ),
                     },
@@ -157,28 +158,28 @@ export function OverviewTab() {
             ]}
           />
         </Panel>
-        <Panel title="Land information">
+        <Panel title={t("Land information")}>
           <DetailList
             columns={2}
             items={[
-              { label: "Total area", value: `${fmt.number(land.area)} ${land.unit.toLowerCase()}` },
-              { label: "Purchase price", value: fmt.money(land.purchasePrice), note: land.area ? `${fmt.money(Math.round(land.purchasePrice / land.area))} per ${land.unit.toLowerCase()}` : undefined },
-              { label: "Registration cost", value: fmt.money(land.registrationCost) },
-              { label: "Development cost", value: fmt.money(land.developmentCost) },
-              { label: "Ownership", value: land.ownership || "Not specified" },
+              { label: t("Total area"), value: `${fmt.number(land.area)} ${unitName(land.unit)}` },
+              { label: t("Purchase price"), value: fmt.money(land.purchasePrice), note: land.area ? t("{0} per {1}", fmt.money(Math.round(land.purchasePrice / land.area)), unitName(land.unit)) : undefined },
+              { label: t("Registration cost"), value: fmt.money(land.registrationCost) },
+              { label: t("Development cost"), value: fmt.money(land.developmentCost) },
+              { label: t("Ownership"), value: land.ownership || t("Not specified") },
               {
-                label: "Land documents",
+                label: t("Land documents"),
                 value: land.documents.length ? (
                   <ul className="grid gap-1">
                     {land.documents.map((file) => (
                       <li key={file.id}>
-                        <FileLink file={file} title={file.name} details={[["Project", project.name]]} />
+                        <FileLink file={file} title={file.name} details={[[t("Project"), project.name]]} />
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <Link href={`${base}/documents`} className="text-primary underline-offset-3 hover:underline">
-                    See project documents
+                    {t("See project documents")}
                   </Link>
                 ),
               },

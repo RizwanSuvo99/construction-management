@@ -1,3 +1,4 @@
+import { digits } from "@/i18n";
 import type { Column } from "@/components/shared/data-table";
 import { sum } from "@/lib/books";
 import type { Formatters } from "@/lib/format";
@@ -26,5 +27,5 @@ export const shareColumn = <T,>(id: string, header: string, pick: (row: T) => nu
   header,
   align: "right",
   value: (row) => Math.round(pick(row) * 10) / 10,
-  cell: (row) => `${pick(row).toFixed(1)}%`,
+  cell: (row) => digits(`${pick(row).toFixed(1)}%`),
 });

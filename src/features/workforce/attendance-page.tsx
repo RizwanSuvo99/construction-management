@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { employeeService } from "@/services";
 import { openModal } from "@/store/modal-store";
 import type { AttendanceStatus } from "@/types";
+import { t } from "@/i18n";
 import { daysWorked } from "./workforce-forms";
 
 const CHOICES = Object.entries(ATTENDANCE) as [AttendanceStatus, (typeof ATTENDANCE)[AttendanceStatus]][];
@@ -48,31 +49,31 @@ export function AttendancePage() {
 
   return (
     <>
-      <PageHeader title="Attendance" description="Mark each person for the day. Days worked feed the wage form." />
+      <PageHeader title={t("Attendance")} description={t("Mark each person for the day. Days worked feed the wage form.")} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Combobox label="Project" value={projectId} onChange={setChosen} options={openProjects} placeholder="Choose a project" className="w-full sm:w-72" />
+        <Combobox label={t("Project")} value={projectId} onChange={setChosen} options={openProjects} placeholder={t("Choose a project")} className="w-full sm:w-72" />
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))}>
+          <Button variant="outline" size="icon" aria-label={t("Previous day")} onClick={() => setDate(shiftDate(date, -1))}>
             <ChevronLeft />
           </Button>
-          <Input type="date" aria-label="Attendance date" value={date} max={today()} onChange={(event) => event.target.value && setDate(event.target.value)} className="w-38" />
-          <Button variant="outline" size="icon" aria-label="Next day" disabled={date >= today()} onClick={() => setDate(shiftDate(date, 1))}>
+          <Input type="date" aria-label={t("Attendance date")} value={date} max={today()} onChange={(event) => event.target.value && setDate(event.target.value)} className="w-38" />
+          <Button variant="outline" size="icon" aria-label={t("Next day")} disabled={date >= today()} onClick={() => setDate(shiftDate(date, 1))}>
             <ChevronRight />
           </Button>
         </div>
         {editable && people.length > marked.length && (
-          <Button className="sm:ml-auto" disabled={pending} onClick={() => void mark(people.filter((person) => !records.has(person.id)).map((person) => person.id), "present", "Everyone unmarked is now present")}>
-            <CheckCheck /> Mark the rest present
+          <Button className="sm:ml-auto" disabled={pending} onClick={() => void mark(people.filter((person) => !records.has(person.id)).map((person) => person.id), "present", t("Everyone unmarked is now present"))}>
+            <CheckCheck />{" "}{t("Mark the rest present")}
           </Button>
         )}
       </div>
       <FigureStrip
         className="mb-4"
         items={[
-          { label: "Present", value: count("present") + count("half-day"), note: count("half-day") ? `${count("half-day")} for half a day` : undefined },
-          { label: "Absent", value: count("absent"), tone: count("absent") ? "danger" : undefined },
-          { label: "On leave", value: count("leave") },
-          { label: "Not marked", value: people.length - marked.length },
+          { label: t("Present"), value: count("present") + count("half-day"), note: count("half-day") ? t("{0} for half a day", count("half-day")) : undefined },
+          { label: t("Absent"), value: count("absent"), tone: count("absent") ? "danger" : undefined },
+          { label: t("On leave"), value: count("leave") },
+          { label: t("Not marked"), value: people.length - marked.length },
         ]}
       />
       <Panel flush>
@@ -89,10 +90,10 @@ export function AttendancePage() {
                       {person.name}
                     </Link>
                     <p className="text-xs text-muted-foreground">
-                      {person.designation}, {fmt.number(daysWorked(month))} days this month
+                      {t("{0}, {1} days this month", t(person.designation), fmt.number(daysWorked(month)))}
                     </p>
                   </div>
-                  <div role="radiogroup" aria-label={`Attendance for ${person.name}`} className="grid w-full grid-cols-4 rounded-lg border border-input p-0.5 sm:w-auto">
+                  <div role="radiogroup" aria-label={t("Attendance for {0}", person.name)} className="grid w-full grid-cols-4 rounded-lg border border-input p-0.5 sm:w-auto">
                     {CHOICES.map(([status, look]) => (
                       <button
                         key={status}
@@ -112,7 +113,7 @@ export function AttendancePage() {
             })}
           </ul>
         ) : (
-          <EmptyState title="No one to mark" description="Nobody was working on this project on that day." />
+          <EmptyState title={t("No one to mark")} description={t("Nobody was working on this project on that day.")} />
         )}
       </Panel>
     </>
@@ -126,13 +127,13 @@ export function WagesPage() {
   return (
     <>
       <PageHeader
-        title="Wages"
-        description="Wages and salaries paid directly to people. Each one is a Labor expense on its project."
+        title={t("Wages")}
+        description={t("Wages and salaries paid directly to people. Each one is a Labor expense on its project.")}
         actions={
           can("workforce", "create") &&
           can("expenses", "create") && (
             <Button onClick={() => openModal("wage", {})}>
-              <HandCoins /> Record wages
+              <HandCoins />{" "}{t("Record wages")}
             </Button>
           )
         }
@@ -140,10 +141,10 @@ export function WagesPage() {
       <FigureStrip
         className="mb-4"
         items={[
-          { label: "Wages recorded", value: fmt.money(sum(wages, (bill) => bill.amount)), note: plural(wages.length, "record") },
-          { label: "This month", value: fmt.money(sum(wages, (bill) => (bill.date.startsWith(month) ? bill.amount : 0))) },
-          { label: "Paid", value: fmt.money(sum(wages, (bill) => bill.paid)) },
-          { label: "Due", value: fmt.money(sum(wages, (bill) => bill.due)) },
+          { label: t("Wages recorded"), value: fmt.money(sum(wages, (bill) => bill.amount)), note: plural(wages.length, "record") },
+          { label: t("This month"), value: fmt.money(sum(wages, (bill) => (bill.date.startsWith(month) ? bill.amount : 0))) },
+          { label: t("Paid"), value: fmt.money(sum(wages, (bill) => bill.paid)) },
+          { label: t("Due"), value: fmt.money(sum(wages, (bill) => bill.due)) },
         ]}
       />
       <ExpenseTable bills={wages} hide={["category"]} detailed exportName="wages" />

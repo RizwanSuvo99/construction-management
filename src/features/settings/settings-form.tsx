@@ -1,6 +1,7 @@
 "use client";
 
 import { Panel } from "@/components/shared/page";
+import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 
 /** Panel with a form and one save button. `locked` explains why it cannot be saved. */
@@ -11,9 +12,9 @@ export function SettingsForm({ title, description, pending, dirty, locked, onSub
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
         <div className="mt-5 flex items-center gap-3 border-t pt-4">
           <Button type="submit" disabled={pending || !dirty || locked}>
-            {pending ? "Saving" : "Save changes"}
+            {pending ? t("Saving") : t("Save changes")}
           </Button>
-          {locked && <p className="text-[0.8125rem] text-muted-foreground">Your role can view settings but not change them.</p>}
+          {locked && <p className="text-[0.8125rem] text-muted-foreground">{t("Your role can view settings but not change them.")}</p>}
         </div>
       </form>
     </Panel>

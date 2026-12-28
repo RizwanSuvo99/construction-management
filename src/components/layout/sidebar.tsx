@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { NAV_GROUPS, type NavItem } from "@/config/navigation";
 import { useApp } from "@/hooks/use-app";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 import { Brand } from "./brand";
 
 const isWithin = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
@@ -19,7 +20,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
   const path = usePathname();
   const { can } = useApp();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-3">
+    <nav aria-label={t("Main")} className="flex flex-col gap-3">
       {NAV_GROUPS.map((group) => {
         const items = group.filter((item) => can(item.module, "view"));
         if (!items.length) return null;
@@ -90,9 +91,9 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <NavList collapsed={collapsed} />
       </div>
       <div className="border-t border-sidebar-border p-2">
-        <button type="button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cn("flex h-8 w-full items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring", collapsed && "justify-center px-0")}>
+        <button type="button" onClick={onToggle} aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")} className={cn("flex h-8 w-full items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring", collapsed && "justify-center px-0")}>
           <Icon className="size-4" aria-hidden />
-          {!collapsed && "Collapse"}
+          {!collapsed && t("Collapse")}
         </button>
       </div>
     </aside>

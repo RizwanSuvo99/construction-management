@@ -8,6 +8,7 @@ import { useApp } from "@/hooks/use-app";
 import { share, sum, totalsByMonth } from "@/lib/books";
 import { monthLabel } from "@/lib/dates";
 import { percent } from "@/lib/format";
+import { t } from "@/i18n";
 import { useProject, useProjectBills } from "./workspace";
 
 export function BudgetTab() {
@@ -17,8 +18,8 @@ export function BudgetTab() {
   const { budget } = row.project;
   const landSpent = sum(bills, (bill) => (LAND_CATEGORY_IDS.includes(bill.root.id) ? bill.amount : 0));
   const lines = [
-    { label: "Land", note: "Purchase and registration", plan: budget.land, spent: landSpent },
-    { label: "Construction and additional", note: `Includes ${fmt.compact(budget.additional)} for additional costs`, plan: budget.construction + budget.additional, spent: row.spent - landSpent },
+    { label: t("Land"), note: t("Purchase and registration"), plan: budget.land, spent: landSpent },
+    { label: t("Construction and additional"), note: t("Includes {0} for additional costs", fmt.compact(budget.additional)), plan: budget.construction + budget.additional, spent: row.spent - landSpent },
   ];
 
   const monthly = totalsByMonth(bills, [], []);
@@ -34,13 +35,13 @@ export function BudgetTab() {
     <div className="grid grid-cols-1 gap-4">
       <FigureStrip
         items={[
-          { label: "Total budget", value: fmt.money(row.budget) },
-          { label: "Spent", value: fmt.money(row.spent), note: `${percent(row.used)} of budget` },
-          { label: "Remaining", value: fmt.money(row.remaining), tone: row.remaining < 0 ? "danger" : undefined },
-          { label: "Spending against work", value: Math.abs(gap) < 5 ? "In step" : gap > 0 ? `${Math.round(gap)} points ahead` : `${Math.round(-gap)} points behind`, note: `${percent(row.used)} spent, ${percent(row.progress)} built` },
+          { label: t("Total budget"), value: fmt.money(row.budget) },
+          { label: t("Spent"), value: fmt.money(row.spent), note: t("{0} of budget", percent(row.used)) },
+          { label: t("Remaining"), value: fmt.money(row.remaining), tone: row.remaining < 0 ? "danger" : undefined },
+          { label: t("Spending against work"), value: Math.abs(gap) < 5 ? t("In step") : gap > 0 ? t("{0} points ahead", Math.round(gap)) : t("{0} points behind", Math.round(-gap)), note: t("{0} spent, {1} built", percent(row.used), percent(row.progress)) },
         ]}
       />
-      <Panel title="Plan against actual" description="Each bar is the share of that estimate already billed.">
+      <Panel title={t("Plan against actual")} description={t("Each bar is the share of that estimate already billed.")}>
         <ul className="grid gap-5">
           {lines.map((line) => {
             const used = share(line.spent, line.plan);
@@ -51,18 +52,18 @@ export function BudgetTab() {
                     <span className="font-medium">{line.label}</span> <span className="text-[0.8125rem] text-muted-foreground">{line.note}</span>
                   </p>
                   <p className="num text-[0.8125rem]">
-                    <span className="font-medium">{fmt.money(line.spent)}</span> of {fmt.money(line.plan)}
+                    <span className="font-medium">{fmt.money(line.spent)}</span>{" "}{t("of {0}", fmt.money(line.plan))}
                   </p>
                 </div>
                 <BudgetMeter used={used} />
-                <p className={line.plan < line.spent ? "mt-1 text-xs text-danger" : "mt-1 text-xs text-muted-foreground"}>{line.plan < line.spent ? `${fmt.money(line.spent - line.plan)} over the estimate` : `${fmt.money(line.plan - line.spent)} left, ${percent(used)} used`}</p>
+                <p className={line.plan < line.spent ? "mt-1 text-xs text-danger" : "mt-1 text-xs text-muted-foreground"}>{line.plan < line.spent ? t("{0} over the estimate", fmt.money(line.spent - line.plan)) : t("{0} left, {1} used", fmt.money(line.plan - line.spent), percent(used))}</p>
               </li>
             );
           })}
         </ul>
       </Panel>
-      <Panel title="Spending to date against budget" description="Running total of bills, month by month.">
-        <TrendChart label="Cumulative spending against total budget" data={months} series={[SERIES.budget, SERIES.spent]} height={260} />
+      <Panel title={t("Spending to date against budget")} description={t("Running total of bills, month by month.")}>
+        <TrendChart label={t("Cumulative spending against total budget")} data={months} series={[SERIES.budget, SERIES.spent]} height={260} />
       </Panel>
     </div>
   );

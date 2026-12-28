@@ -18,26 +18,27 @@ import { useOptions } from "@/hooks/use-options";
 import { today } from "@/lib/dates";
 import { files, isoDate, nonNegative, orUndefined, positive, required } from "@/lib/validation";
 import { generateProjectCode, projectService, type ProjectInput } from "@/services";
+import { t } from "@/i18n";
 import type { LandUnit, Project, ProjectStatus } from "@/types";
 
 const schema = z
   .object({
-    name: required("Enter a project name"),
-    code: required("Enter a project code"),
-    type: required("Choose a project type"),
+    name: required(t("Enter a project name")),
+    code: required(t("Enter a project code")),
+    type: required(t("Choose a project type")),
     description: z.string(),
     cover: files,
     status: z.custom<ProjectStatus>(),
     managerId: z.string(),
-    division: required("Choose a division"),
-    district: required("Choose a district"),
-    upazila: required("Choose an upazila or thana"),
+    division: required(t("Choose a division")),
+    district: required(t("Choose a district")),
+    upazila: required(t("Choose an upazila or thana")),
     union: z.string(),
     area: z.string(),
-    address: required("Enter the site address"),
-    latitude: z.number({ error: "Enter a number" }).min(20, "Outside Bangladesh").max(27, "Outside Bangladesh").optional(),
-    longitude: z.number({ error: "Enter a number" }).min(88, "Outside Bangladesh").max(93, "Outside Bangladesh").optional(),
-    landArea: positive("Enter the land area"),
+    address: required(t("Enter the site address")),
+    latitude: z.number({ error: t("Enter a number") }).min(20, t("Outside Bangladesh")).max(27, t("Outside Bangladesh")).optional(),
+    longitude: z.number({ error: t("Enter a number") }).min(88, t("Outside Bangladesh")).max(93, t("Outside Bangladesh")).optional(),
+    landArea: positive(t("Enter the land area")),
     landUnit: z.custom<LandUnit>(),
     purchasePrice: nonNegative(),
     registrationCost: nonNegative(),
@@ -45,20 +46,20 @@ const schema = z
     ownership: z.string(),
     landDocuments: files,
     budgetLand: nonNegative(),
-    budgetConstruction: positive("Enter the construction estimate"),
+    budgetConstruction: positive(t("Enter the construction estimate")),
     budgetAdditional: nonNegative(),
     initialInvestment: nonNegative(),
     investmentNotes: z.string(),
-    startDate: isoDate("Choose a start date"),
-    expectedEndDate: isoDate("Choose an expected completion date"),
+    startDate: isoDate(t("Choose a start date")),
+    expectedEndDate: isoDate(t("Choose an expected completion date")),
     actualEndDate: z.string(),
   })
   .superRefine((value, context) => {
     const issue = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
-    if (value.expectedEndDate < value.startDate) issue("expectedEndDate", "Completion is before the start date");
-    if (value.actualEndDate && value.actualEndDate < value.startDate) issue("actualEndDate", "Completion is before the start date");
-    if (value.status === "completed" && !value.actualEndDate) issue("actualEndDate", "A completed project needs its completion date");
-    if ((value.latitude === undefined) !== (value.longitude === undefined)) issue(value.latitude === undefined ? "latitude" : "longitude", "Enter both coordinates, or neither");
+    if (value.expectedEndDate < value.startDate) issue("expectedEndDate", t("Completion is before the start date"));
+    if (value.actualEndDate && value.actualEndDate < value.startDate) issue("actualEndDate", t("Completion is before the start date"));
+    if (value.status === "completed" && !value.actualEndDate) issue("actualEndDate", t("A completed project needs its completion date"));
+    if ((value.latitude === undefined) !== (value.longitude === undefined)) issue(value.latitude === undefined ? "latitude" : "longitude", t("Enter both coordinates, or neither"));
   });
 
 type Values = z.infer<typeof schema>;
@@ -67,7 +68,7 @@ export function EditProjectPage() {
   const { id } = useParams<{ id: string }>();
   const { books } = useApp();
   const project = books.projects.get(id);
-  return project ? <ProjectForm project={project} /> : <NotFound what="project" href="/projects" back="All projects" />;
+  return project ? <ProjectForm project={project} /> : <NotFound what={t("project")} href="/projects" back={t("All projects")} />;
 }
 
 function toInput(values: Values): ProjectInput {
@@ -165,66 +166,66 @@ export function ProjectForm({ project }: { project?: Project }) {
           if (project) await projectService.update(project.id, toInput(values));
           else id = (await projectService.create(toInput(values), values.initialInvestment)).id;
         },
-        project ? "Project saved" : "Project created",
+        project ? t("Project saved") : t("Project created"),
       );
       if (saved) router.push(`/projects/${id}`);
     },
-    (errors) => toast.error(`${Object.keys(errors).length} ${Object.keys(errors).length === 1 ? "field needs" : "fields need"} attention before this can be saved.`),
+    (errors) => toast.error(Object.keys(errors).length === 1 ? t("1 field needs attention before this can be saved.") : t("{0} fields need attention before this can be saved.", Object.keys(errors).length)),
   );
 
-  if (!can("projects", project ? "edit" : "create")) return <NotFound what="form" href="/projects" back="All projects" />;
+  if (!can("projects", project ? "edit" : "create")) return <NotFound what={t("form")} href="/projects" back={t("All projects")} />;
 
   return (
     <form noValidate onSubmit={submit}>
-      <PageHeader title={project ? `Edit ${project.name}` : "Create project"} description={project ? undefined : "The ten construction stages are added for you once the project is created."} />
+      <PageHeader title={project ? t("Edit {0}", project.name) : t("Create project")} description={project ? undefined : t("The ten construction stages are added for you once the project is created.")} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel>
-          <FormSection title="Basic information">
-            <TextField control={control} name="name" label="Project name" className="sm:col-span-2" />
-            <SelectField control={control} name="type" label="Project type" options={asOptions(settings.projectTypes)} onSelect={refreshCode} />
-            <TextField control={control} name="code" label="Project code" hint={project ? undefined : "Filled in from the district and type. You can change it."} />
-            <SelectField control={control} name="status" label="Project status" options={PROJECT_STATUSES} />
-            <SelectField control={control} name="managerId" label="Project manager" optional clearable placeholder="Not assigned" options={options.employees.filter((option) => books.employees.get(option.value)?.designation === "Project Manager")} />
-            <TextareaField control={control} name="description" label="Project description" optional className="sm:col-span-2" />
-            <FileField control={control} name="cover" label="Cover image" optional accept={IMAGE_TYPES} prompt="Choose or drop an image" hint="Without one, an elevation is drawn from the type and progress." className="sm:col-span-2" />
+          <FormSection title={t("Basic information")}>
+            <TextField control={control} name="name" label={t("Project name")} className="sm:col-span-2" />
+            <SelectField control={control} name="type" label={t("Project type")} options={asOptions(settings.projectTypes)} onSelect={refreshCode} />
+            <TextField control={control} name="code" label={t("Project code")} hint={project ? undefined : t("Filled in from the district and type. You can change it.")} />
+            <SelectField control={control} name="status" label={t("Project status")} options={PROJECT_STATUSES} />
+            <SelectField control={control} name="managerId" label={t("Project manager")} optional clearable placeholder={t("Not assigned")} options={options.employees.filter((option) => books.employees.get(option.value)?.designation === "Project Manager")} />
+            <TextareaField control={control} name="description" label={t("Project description")} optional className="sm:col-span-2" />
+            <FileField control={control} name="cover" label={t("Cover image")} optional accept={IMAGE_TYPES} prompt={t("Choose or drop an image")} hint={t("Without one, an elevation is drawn from the type and progress.")} className="sm:col-span-2" />
           </FormSection>
           <LocationSection control={control} setValue={setValue} onDistrict={refreshCode} />
-          <FormSection title="Land information">
-            <NumberField control={control} name="landArea" label="Total land area" />
-            <SelectField control={control} name="landUnit" label="Measurement unit" options={asOptions(LAND_UNITS)} />
-            <NumberField control={control} name="purchasePrice" label="Land purchase price" suffix={settings.currency.code} />
-            <NumberField control={control} name="registrationCost" label="Land registration cost" suffix={settings.currency.code} />
-            <NumberField control={control} name="developmentCost" label="Land development cost" suffix={settings.currency.code} hint="Filling, boundary and access work." />
-            <TextareaField control={control} name="ownership" label="Ownership information" optional className="sm:col-span-2" />
-            <FileField control={control} name="landDocuments" label="Land documents" optional multiple accept={DOCUMENT_FILES} prompt="Choose or drop deeds and khatians" className="sm:col-span-2" />
+          <FormSection title={t("Land information")}>
+            <NumberField control={control} name="landArea" label={t("Total land area")} />
+            <SelectField control={control} name="landUnit" label={t("Measurement unit")} options={asOptions(LAND_UNITS)} />
+            <NumberField control={control} name="purchasePrice" label={t("Land purchase price")} suffix={settings.currency.code} />
+            <NumberField control={control} name="registrationCost" label={t("Land registration cost")} suffix={settings.currency.code} />
+            <NumberField control={control} name="developmentCost" label={t("Land development cost")} suffix={settings.currency.code} hint={t("Filling, boundary and access work.")} />
+            <TextareaField control={control} name="ownership" label={t("Ownership information")} optional className="sm:col-span-2" />
+            <FileField control={control} name="landDocuments" label={t("Land documents")} optional multiple accept={DOCUMENT_FILES} prompt={t("Choose or drop deeds and khatians")} className="sm:col-span-2" />
           </FormSection>
-          <FormSection title="Financial information" description="These are estimates. Actual land and construction costs are recorded as expenses.">
+          <FormSection title={t("Financial information")} description={t("These are estimates. Actual land and construction costs are recorded as expenses.")}>
             <div>
-              <NumberField control={control} name="budgetLand" label="Estimated land cost" suffix={settings.currency.code} />
+              <NumberField control={control} name="budgetLand" label={t("Estimated land cost")} suffix={settings.currency.code} />
               <Button type="button" variant="link" size="sm" className="mt-0.5 h-auto p-0" onClick={() => setValue("budgetLand", landTotal(), { shouldValidate: true })}>
-                Use the land costs above
+                {t("Use the land costs above")}
               </Button>
             </div>
-            <NumberField control={control} name="budgetConstruction" label="Estimated construction cost" suffix={settings.currency.code} />
-            <NumberField control={control} name="budgetAdditional" label="Additional estimated costs" suffix={settings.currency.code} />
-            {!project && <NumberField control={control} name="initialInvestment" label="Initial investment" suffix={settings.currency.code} hint="Recorded as the first construction investment." />}
-            <TextareaField control={control} name="investmentNotes" label="Investment notes" optional rows={2} className="sm:col-span-2" />
+            <NumberField control={control} name="budgetConstruction" label={t("Estimated construction cost")} suffix={settings.currency.code} />
+            <NumberField control={control} name="budgetAdditional" label={t("Additional estimated costs")} suffix={settings.currency.code} />
+            {!project && <NumberField control={control} name="initialInvestment" label={t("Initial investment")} suffix={settings.currency.code} hint={t("Recorded as the first construction investment.")} />}
+            <TextareaField control={control} name="investmentNotes" label={t("Investment notes")} optional rows={2} className="sm:col-span-2" />
           </FormSection>
-          <FormSection title="Timeline">
-            <TextField control={control} name="startDate" label="Project start date" type="date" />
-            <TextField control={control} name="expectedEndDate" label="Expected completion date" type="date" />
-            <TextField control={control} name="actualEndDate" label="Actual completion date" type="date" optional />
+          <FormSection title={t("Timeline")}>
+            <TextField control={control} name="startDate" label={t("Project start date")} type="date" />
+            <TextField control={control} name="expectedEndDate" label={t("Expected completion date")} type="date" />
+            <TextField control={control} name="actualEndDate" label={t("Actual completion date")} type="date" optional />
           </FormSection>
         </Panel>
         <BudgetSummary control={control} />
       </div>
       <div className="sticky bottom-14 z-20 mt-4 flex items-center justify-end gap-2 rounded-md border bg-card px-4 py-3 lg:bottom-3">
-        {formState.isDirty && <span className="mr-auto text-[0.8125rem] text-muted-foreground">Unsaved changes</span>}
+        {formState.isDirty && <span className="mr-auto text-[0.8125rem] text-muted-foreground">{t("Unsaved changes")}</span>}
         <Button type="button" variant="outline" disabled={pending} onClick={() => router.push(project ? `/projects/${project.id}` : "/projects")}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving" : project ? "Save project" : "Create project"}
+          {pending ? t("Saving") : project ? t("Save project") : t("Create project")}
         </Button>
       </div>
     </form>
@@ -237,11 +238,11 @@ function LocationSection({ control, setValue, onDistrict }: { control: Control<V
   // A division switched off in Settings must still show for projects already in it.
   const divisions = [...new Set([...settings.divisions, ...(division ? [division] : [])])].sort();
   return (
-    <FormSection title="Location">
+    <FormSection title={t("Location")}>
       <SelectField
         control={control}
         name="division"
-        label="Division"
+        label={t("Division")}
         options={asOptions(divisions)}
         onSelect={() => {
           setValue("district", "");
@@ -251,21 +252,21 @@ function LocationSection({ control, setValue, onDistrict }: { control: Control<V
       <SelectField
         control={control}
         name="district"
-        label="District"
+        label={t("District")}
         disabled={!division}
-        placeholder={division ? "Choose a district" : "Choose a division first"}
+        placeholder={division ? t("Choose a district") : t("Choose a division first")}
         options={asOptions(districtsOf(division))}
         onSelect={() => {
           setValue("upazila", "");
           onDistrict();
         }}
       />
-      <SelectField control={control} name="upazila" label="Upazila or thana" disabled={!district} placeholder={district ? "Choose an upazila" : "Choose a district first"} options={asOptions(upazilasOf(division, district, settings.customUpazilas))} />
-      <TextField control={control} name="union" label="Union or municipality" optional />
-      <TextField control={control} name="area" label="Area or village" optional className="sm:col-span-2" />
-      <TextareaField control={control} name="address" label="Detailed address" rows={2} className="sm:col-span-2" />
-      <NumberField control={control} name="latitude" label="Latitude" optional hint="e.g. 23.4607" />
-      <NumberField control={control} name="longitude" label="Longitude" optional hint="e.g. 91.1809" />
+      <SelectField control={control} name="upazila" label={t("Upazila or thana")} disabled={!district} placeholder={district ? t("Choose an upazila") : t("Choose a district first")} options={asOptions(upazilasOf(division, district, settings.customUpazilas))} />
+      <TextField control={control} name="union" label={t("Union or municipality")} optional />
+      <TextField control={control} name="area" label={t("Area or village")} optional className="sm:col-span-2" />
+      <TextareaField control={control} name="address" label={t("Detailed address")} rows={2} className="sm:col-span-2" />
+      <NumberField control={control} name="latitude" label={t("Latitude")} optional hint="e.g. 23.4607" />
+      <NumberField control={control} name="longitude" label={t("Longitude")} optional hint="e.g. 91.1809" />
     </FormSection>
   );
 }
@@ -274,16 +275,16 @@ function BudgetSummary({ control }: { control: Control<Values> }) {
   const { fmt } = useApp();
   const [land, construction, additional] = useWatch({ control, name: ["budgetLand", "budgetConstruction", "budgetAdditional"] }).map((value) => value || 0);
   return (
-    <Panel title="Total project budget" className="xl:sticky xl:top-17">
+    <Panel title={t("Total project budget")} className="xl:sticky xl:top-17">
       <p className="text-2xl font-semibold" aria-live="polite">
         {fmt.money(land + construction + additional)}
       </p>
       <div className="mt-3 border-t pt-3">
         <DetailList
           items={[
-            { label: "Land", value: fmt.money(land) },
-            { label: "Construction", value: fmt.money(construction) },
-            { label: "Additional", value: fmt.money(additional) },
+            { label: t("Land"), value: fmt.money(land) },
+            { label: t("Construction"), value: fmt.money(construction) },
+            { label: t("Additional"), value: fmt.money(additional) },
           ]}
         />
       </div>

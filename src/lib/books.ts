@@ -1,3 +1,4 @@
+import { plural } from "./format";
 import { STAGES } from "@/config/constants";
 import type {
   Database,
@@ -14,6 +15,7 @@ import type {
   Supplier,
   User,
 } from "@/types";
+import { t } from "@/i18n";
 import { type DateRange, inRange, monthKey, monthsBetween, today } from "./dates";
 
 /**
@@ -95,7 +97,7 @@ export interface Books {
 
 const MISSING_CATEGORY: ExpenseCategory = {
   id: "missing",
-  name: "Uncategorised",
+  name: t("Uncategorised"),
   description: "",
   icon: "other",
   color: "#77736a",
@@ -121,7 +123,7 @@ export function buildBooks(db: Database): Books {
       (expense.supplierId && suppliers.get(expense.supplierId)?.company) ||
       (expense.employeeId && employees.get(expense.employeeId)?.name) ||
       expense.payeeName ||
-      "Not specified";
+      t("Not specified");
     return [
       {
         ...expense,
@@ -304,7 +306,7 @@ export function buildLedger(books: Books, projectId?: string): LedgerEntry[] {
       date: item.date,
       project,
       type: "Investment",
-      category: item.purpose === "land" ? "Land capital" : "Construction capital",
+      category: item.purpose === "land" ? t("Land capital") : t("Construction capital"),
       description: item.source,
       debit: 0,
       credit: item.amount,
@@ -321,7 +323,7 @@ export function buildLedger(books: Books, projectId?: string): LedgerEntry[] {
       project: bill.project,
       type: "Payment",
       category: bill.root.name,
-      description: `${bill.title}, paid to ${bill.payee}`,
+      description: t("{0}, paid to {1}", bill.title, bill.payee),
       debit: payment.amount,
       credit: 0,
       reference: payment.reference,
@@ -416,13 +418,13 @@ export function projectsNeedingAttention(books: Books, threshold: number): Atten
       const overdue = books.bills.filter((bill) => bill.projectId === row.project.id && bill.overdue).length;
       const delayed = row.stages.filter((stage) => stage.percent < 100 && stage.percent > 0 && stage.expectedEndDate && stage.expectedEndDate < now);
 
-      if (row.project.expectedEndDate < now) danger.push(`Past its completion date at ${Math.round(row.progress)}% built`);
-      if (row.available < 0) danger.push("Payments exceed money invested");
-      if (row.used > 100) danger.push(`Budget exceeded at ${Math.round(row.used)}%`);
-      else if (row.used >= threshold) warning.push(`${Math.round(row.used)}% of budget spent`);
-      if (overdue) danger.push(`${overdue} overdue ${overdue === 1 ? "bill" : "bills"}`);
-      if (delayed.length && row.project.status === "active") warning.push(`${delayed[0].name} is behind schedule`);
-      if (row.project.status === "on-hold") warning.push("Work is on hold");
+      if (row.project.expectedEndDate < now) danger.push(t("Past its completion date at {0}% built", Math.round(row.progress)));
+      if (row.available < 0) danger.push(t("Payments exceed money invested"));
+      if (row.used > 100) danger.push(t("Budget exceeded at {0}%", Math.round(row.used)));
+      else if (row.used >= threshold) warning.push(t("{0}% of budget spent", Math.round(row.used)));
+      if (overdue) danger.push(plural(overdue, "overdue bill"));
+      if (delayed.length && row.project.status === "active") warning.push(t("{0} is behind schedule", delayed[0].name));
+      if (row.project.status === "on-hold") warning.push(t("Work is on hold"));
 
       const reasons = [...danger, ...warning];
       return reasons.length ? [{ project: row.project, severity: danger.length ? "danger" : "warning", reasons }] : [];

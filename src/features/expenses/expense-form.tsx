@@ -13,19 +13,20 @@ import { shiftDate, today } from "@/lib/dates";
 import { files, isoDate, method, nonNegative, orUndefined, positive, required } from "@/lib/validation";
 import { billTotal, expenseService } from "@/services";
 import { closeModal, type ModalProps } from "@/store/modal-store";
+import { t } from "@/i18n";
 import type { PayeeType } from "@/types";
 
 const PAYMENT_CHOICES = [
-  { value: "unpaid", label: "Unpaid" },
-  { value: "partial", label: "Part paid" },
-  { value: "paid", label: "Paid in full" },
+  { value: "unpaid", label: t("Unpaid") },
+  { value: "partial", label: t("Part paid") },
+  { value: "paid", label: t("Paid in full") },
 ];
 
 const schema = z
   .object({
-    projectId: required("Choose a project"),
-    categoryId: required("Choose a category"),
-    title: required("Enter a title for this bill"),
+    projectId: required(t("Choose a project")),
+    categoryId: required(t("Choose a category")),
+    title: required(t("Enter a title for this bill")),
     description: z.string(),
     payeeType: z.custom<PayeeType>(),
     supplierId: z.string(),
@@ -33,9 +34,9 @@ const schema = z
     payeeName: z.string(),
     materialId: z.string(),
     itemName: z.string(),
-    quantity: positive("Enter a quantity above 0"),
-    unit: required("Choose a unit"),
-    unitPrice: positive("Enter a price above 0"),
+    quantity: positive(t("Enter a quantity above 0")),
+    unit: required(t("Choose a unit")),
+    unitPrice: positive(t("Enter a price above 0")),
     date: isoDate(),
     dueDate: z.string(),
     voucherNumber: z.string(),
@@ -53,15 +54,15 @@ const schema = z
   .superRefine((value, context) => {
     const issue = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
     const total = billTotal(value.quantity, value.unitPrice);
-    if (value.payeeType === "supplier" && !value.supplierId) issue("supplierId", "Choose a supplier");
-    if (value.payeeType === "laborer" && !value.employeeId) issue("employeeId", "Choose a worker");
-    if ((value.payeeType === "contractor" || value.payeeType === "other") && !value.payeeName.trim()) issue("payeeName", "Enter who is being paid");
-    if (value.dueDate && value.dueDate < value.date) issue("dueDate", "The due date is before the bill date");
+    if (value.payeeType === "supplier" && !value.supplierId) issue("supplierId", t("Choose a supplier"));
+    if (value.payeeType === "laborer" && !value.employeeId) issue("employeeId", t("Choose a worker"));
+    if ((value.payeeType === "contractor" || value.payeeType === "other") && !value.payeeName.trim()) issue("payeeName", t("Enter who is being paid"));
+    if (value.dueDate && value.dueDate < value.date) issue("dueDate", t("The due date is before the bill date"));
     if (value.editing) {
-      if (total < value.settled) issue("unitPrice", "The total is less than what has already been paid");
+      if (total < value.settled) issue("unitPrice", t("The total is less than what has already been paid"));
     } else if (value.paymentStatus === "partial") {
-      if (!value.paidAmount) issue("paidAmount", "Enter how much was paid");
-      else if (value.paidAmount >= total) issue("paidAmount", "Must be less than the total. Choose Paid in full instead");
+      if (!value.paidAmount) issue("paidAmount", t("Enter how much was paid"));
+      else if (value.paidAmount >= total) issue("paidAmount", t("Must be less than the total. Choose Paid in full instead"));
     }
   });
 
@@ -139,20 +140,20 @@ export function ExpenseForm({ expense, projectId, categoryId, materialId, suppli
       notes: values.notes.trim(),
     };
     const first = paid > 0 ? { amount: paid, method: values.method, reference: values.reference.trim() } : undefined;
-    const saved = await run(() => (expense ? expenseService.update(expense.id, input) : expenseService.create(input, first)), expense ? "Expense saved" : "Expense added");
+    const saved = await run(() => (expense ? expenseService.update(expense.id, input) : expenseService.create(input, first)), expense ? t("Expense saved") : t("Expense added"));
     if (saved) closeModal();
   });
 
   return (
-    <FormSheet wide title={expense ? `Edit ${expense.number}` : "Add expense"} description={expense ? undefined : "Record a bill, whether or not it has been paid yet."} submitLabel={expense ? "Save expense" : "Add expense"} pending={pending} onSubmit={submit}>
-      <FormSection title="Bill">
-        <SelectField control={control} name="projectId" label="Project" options={options.openProjects} placeholder="Choose a project" />
+    <FormSheet wide title={expense ? t("Edit {0}", expense.number) : t("Add expense")} description={expense ? undefined : t("Record a bill, whether or not it has been paid yet.")} submitLabel={expense ? t("Save expense") : t("Add expense")} pending={pending} onSubmit={submit}>
+      <FormSection title={t("Bill")}>
+        <SelectField control={control} name="projectId" label={t("Project")} options={options.openProjects} placeholder={t("Choose a project")} />
         <SelectField
           control={control}
           name="categoryId"
-          label="Expense category"
+          label={t("Expense category")}
           options={options.activeCategories}
-          placeholder="Choose a category"
+          placeholder={t("Choose a category")}
           onSelect={(value) => {
             // A material from another category no longer fits this bill.
             const material = books.materials.get(getValues("materialId"));
@@ -160,24 +161,24 @@ export function ExpenseForm({ expense, projectId, categoryId, materialId, suppli
             if (material && material.expenseCategoryId !== value && material.expenseCategoryId !== parent) setValue("materialId", "");
           }}
         />
-        <TextField control={control} name="title" label="Expense title" placeholder="e.g. Rod purchase, second slab" className="sm:col-span-2" />
-        <TextareaField control={control} name="description" label="Description" optional rows={2} className="sm:col-span-2" />
-        <SelectField control={control} name="payeeType" label="Paid to" options={PAYEE_TYPES} />
-        {payeeType === "supplier" && <SelectField control={control} name="supplierId" label="Supplier" options={options.suppliers} placeholder="Choose a supplier" />}
-        {payeeType === "laborer" && <SelectField control={control} name="employeeId" label="Worker" options={options.employees} placeholder="Choose a worker" />}
-        {(payeeType === "contractor" || payeeType === "other") && <TextField control={control} name="payeeName" label={payeeType === "contractor" ? "Contractor name" : "Payee name"} />}
+        <TextField control={control} name="title" label={t("Expense title")} placeholder={t("e.g. Rod purchase, second slab")} className="sm:col-span-2" />
+        <TextareaField control={control} name="description" label={t("Description")} optional rows={2} className="sm:col-span-2" />
+        <SelectField control={control} name="payeeType" label={t("Paid to")} options={PAYEE_TYPES} />
+        {payeeType === "supplier" && <SelectField control={control} name="supplierId" label={t("Supplier")} options={options.suppliers} placeholder={t("Choose a supplier")} />}
+        {payeeType === "laborer" && <SelectField control={control} name="employeeId" label={t("Worker")} options={options.employees} placeholder={t("Choose a worker")} />}
+        {(payeeType === "contractor" || payeeType === "other") && <TextField control={control} name="payeeName" label={payeeType === "contractor" ? t("Contractor name") : t("Payee name")} />}
       </FormSection>
 
-      <FormSection title="Item and amount">
+      <FormSection title={t("Item and amount")}>
         <SelectField
           control={control}
           name="materialId"
-          label="Stock material"
+          label={t("Stock material")}
           optional
           clearable
           options={materials}
-          placeholder="Not a stocked item"
-          hint="Choosing one adds the quantity to this project's stock."
+          placeholder={t("Not a stocked item")}
+          hint={t("Choosing one adds the quantity to this project's stock.")}
           onSelect={(value) => {
             const material = books.materials.get(value);
             if (!material) return;
@@ -186,33 +187,33 @@ export function ExpenseForm({ expense, projectId, categoryId, materialId, suppli
             if (!getValues("categoryId")) setValue("categoryId", material.expenseCategoryId, { shouldValidate: true });
           }}
         />
-        <TextField control={control} name="itemName" label="Material or product name" optional />
-        <NumberField control={control} name="quantity" label="Quantity" />
-        <SelectField control={control} name="unit" label="Unit" options={asOptions([...new Set([...settings.units, ...(unit ? [unit] : [])])])} placeholder="Choose a unit" disabled={!!chosenMaterial} />
-        <NumberField control={control} name="unitPrice" label="Unit price" suffix={settings.currency.code} />
+        <TextField control={control} name="itemName" label={t("Material or product name")} optional />
+        <NumberField control={control} name="quantity" label={t("Quantity")} />
+        <SelectField control={control} name="unit" label={t("Unit")} options={asOptions([...new Set([...settings.units, ...(unit ? [unit] : [])])])} placeholder={t("Choose a unit")} disabled={!!chosenMaterial} />
+        <NumberField control={control} name="unitPrice" label={t("Unit price")} suffix={settings.currency.code} />
         <div className="grid content-start gap-1.5">
-          <span className="text-[0.8125rem] leading-snug font-medium">Total amount</span>
+          <span className="text-[0.8125rem] leading-snug font-medium">{t("Total amount")}</span>
           <output className="num flex h-8 items-center rounded-lg bg-muted px-2.5 font-semibold" aria-live="polite">
             {fmt.money(total)}
           </output>
-          <span className="text-xs text-muted-foreground">Quantity × unit price</span>
+          <span className="text-xs text-muted-foreground">{t("Quantity × unit price")}</span>
         </div>
       </FormSection>
 
-      <FormSection title="Payment" description={expense ? "Payments are recorded separately, so the history stays intact." : undefined}>
+      <FormSection title={t("Payment")} description={expense ? t("Payments are recorded separately, so the history stays intact.") : undefined}>
         {!expense && (
           <>
-            <SelectField control={control} name="paymentStatus" label="Payment status" options={PAYMENT_CHOICES} />
-            {status !== "unpaid" && <SelectField control={control} name="method" label="Payment method" options={asOptions(PAYMENT_METHODS)} />}
-            {status === "partial" && <NumberField control={control} name="paidAmount" label="Paid amount" suffix={settings.currency.code} />}
-            {status !== "unpaid" && <TextField control={control} name="reference" label="Payment reference" optional placeholder="Cheque or transaction no." />}
+            <SelectField control={control} name="paymentStatus" label={t("Payment status")} options={PAYMENT_CHOICES} />
+            {status !== "unpaid" && <SelectField control={control} name="method" label={t("Payment method")} options={asOptions(PAYMENT_METHODS)} />}
+            {status === "partial" && <NumberField control={control} name="paidAmount" label={t("Paid amount")} suffix={settings.currency.code} />}
+            {status !== "unpaid" && <TextField control={control} name="reference" label={t("Payment reference")} optional placeholder={t("Cheque or transaction no.")} />}
           </>
         )}
         <dl className="num grid grid-cols-3 divide-x rounded-md border bg-muted/50 text-[0.8125rem] sm:col-span-2" aria-live="polite">
           {[
-            ["Total", total],
-            ["Paid", paid],
-            ["Due", Math.max(0, total - paid)],
+            [t("Total"), total],
+            [t("Paid"), paid],
+            [t("Due"), Math.max(0, total - paid)],
           ].map(([label, value]) => (
             <div key={label} className="px-3 py-2">
               <dt className="text-muted-foreground">{label}</dt>
@@ -222,13 +223,13 @@ export function ExpenseForm({ expense, projectId, categoryId, materialId, suppli
         </dl>
       </FormSection>
 
-      <FormSection title="Dates and voucher">
-        <TextField control={control} name="date" label="Expense date" type="date" />
-        <TextField control={control} name="dueDate" label="Payment due by" type="date" optional min={shiftDate(today(), -3650)} hint="Used for reminders while money is owed." />
-        <TextField control={control} name="voucherNumber" label="Voucher number" optional className="sm:col-span-2" />
-        <FileField control={control} name="voucher" label="Voucher image or PDF" optional accept={DOCUMENT_FILES} prompt="Choose or drop a voucher" />
-        <FileField control={control} name="images" label="Additional images" optional multiple accept={IMAGE_TYPES} prompt="Choose or drop photos" />
-        <TextareaField control={control} name="notes" label="Notes" optional rows={2} className="sm:col-span-2" />
+      <FormSection title={t("Dates and voucher")}>
+        <TextField control={control} name="date" label={t("Expense date")} type="date" />
+        <TextField control={control} name="dueDate" label={t("Payment due by")} type="date" optional min={shiftDate(today(), -3650)} hint={t("Used for reminders while money is owed.")} />
+        <TextField control={control} name="voucherNumber" label={t("Voucher number")} optional className="sm:col-span-2" />
+        <FileField control={control} name="voucher" label={t("Voucher image or PDF")} optional accept={DOCUMENT_FILES} prompt={t("Choose or drop a voucher")} />
+        <FileField control={control} name="images" label={t("Additional images")} optional multiple accept={IMAGE_TYPES} prompt={t("Choose or drop photos")} />
+        <TextareaField control={control} name="notes" label={t("Notes")} optional rows={2} className="sm:col-span-2" />
       </FormSection>
     </FormSheet>
   );

@@ -8,6 +8,7 @@ import { NAV_ITEMS } from "@/config/navigation";
 import { useApp } from "@/hooks/use-app";
 import { matches } from "@/hooks/use-filters";
 import { shortLocation } from "@/lib/format";
+import { t } from "@/i18n";
 import { useQuickActions } from "./quick-actions";
 
 interface Hit {
@@ -20,7 +21,7 @@ interface Hit {
 
 export function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Find a project, bill, supplier, person or document" className="top-[12%] translate-y-0 sm:max-w-xl">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title={t("Search")} description={t("Find a project, bill, supplier, person or document")} className="top-[12%] translate-y-0 sm:max-w-xl">
       {open && <SearchBody close={() => onOpenChange(false)} />}
     </CommandDialog>
   );
@@ -35,19 +36,19 @@ function SearchBody({ close }: { close: () => void }) {
   const groups = useMemo(() => {
     const list: { title: string; icon: LucideIcon; hits: Hit[] }[] = [];
     if (can("projects", "view")) {
-      list.push({ title: "Projects", icon: Building2, hits: db.projects.map((item) => ({ id: item.id, label: item.name, detail: `${item.code}, ${shortLocation(item.location)}`, href: `/projects/${item.id}`, text: `${item.name} ${item.code} ${item.type} ${shortLocation(item.location)}` })) });
+      list.push({ title: t("Projects"), icon: Building2, hits: db.projects.map((item) => ({ id: item.id, label: item.name, detail: `${item.code}, ${shortLocation(item.location)}`, href: `/projects/${item.id}`, text: `${item.name} ${item.code} ${item.type} ${shortLocation(item.location)}` })) });
     }
     if (can("expenses", "view")) {
-      list.push({ title: "Expenses", icon: ReceiptText, hits: books.bills.map((bill) => ({ id: bill.id, label: bill.title, detail: `${bill.number}, ${fmt.money(bill.amount)}, ${bill.project.name}`, href: `/expenses/${bill.id}`, text: `${bill.title} ${bill.number} ${bill.voucherNumber} ${bill.payee} ${bill.project.name} ${bill.category.name}` })) });
+      list.push({ title: t("Expenses"), icon: ReceiptText, hits: books.bills.map((bill) => ({ id: bill.id, label: bill.title, detail: `${bill.number}, ${fmt.money(bill.amount)}, ${bill.project.name}`, href: `/expenses/${bill.id}`, text: `${bill.title} ${bill.number} ${bill.voucherNumber} ${bill.payee} ${bill.project.name} ${bill.category.name}` })) });
     }
     if (can("suppliers", "view")) {
-      list.push({ title: "Suppliers", icon: Truck, hits: db.suppliers.map((item) => ({ id: item.id, label: item.company, detail: `${item.businessType}, ${item.phone}`, href: `/suppliers/${item.id}`, text: `${item.company} ${item.name} ${item.phone} ${item.businessType}` })) });
+      list.push({ title: t("Suppliers"), icon: Truck, hits: db.suppliers.map((item) => ({ id: item.id, label: item.company, detail: `${t(item.businessType)}, ${item.phone}`, href: `/suppliers/${item.id}`, text: `${item.company} ${item.name} ${item.phone} ${item.businessType}` })) });
     }
     if (can("workforce", "view")) {
-      list.push({ title: "People", icon: HardHat, hits: db.employees.map((item) => ({ id: item.id, label: item.name, detail: `${item.designation}, ${item.phone}`, href: `/workforce/${item.id}`, text: `${item.name} ${item.code} ${item.phone} ${item.designation}` })) });
+      list.push({ title: t("People"), icon: HardHat, hits: db.employees.map((item) => ({ id: item.id, label: item.name, detail: `${t(item.designation)}, ${item.phone}`, href: `/workforce/${item.id}`, text: `${item.name} ${item.code} ${item.phone} ${item.designation}` })) });
     }
     if (can("documents", "view")) {
-      list.push({ title: "Documents", icon: FileText, hits: db.documents.map((item) => ({ id: item.id, label: item.title, detail: `${item.type}, ${books.projects.get(item.projectId)?.name ?? ""}`, href: `/projects/${item.projectId}/documents`, text: `${item.title} ${item.type} ${item.file.name}` })) });
+      list.push({ title: t("Documents"), icon: FileText, hits: db.documents.map((item) => ({ id: item.id, label: item.title, detail: `${t(item.type)}, ${books.projects.get(item.projectId)?.name ?? ""}`, href: `/projects/${item.projectId}/documents`, text: `${item.title} ${item.type} ${item.file.name}` })) });
     }
     return list;
   }, [db, books, can, fmt]);
@@ -60,11 +61,11 @@ function SearchBody({ close }: { close: () => void }) {
 
   return (
     <Command shouldFilter={false}>
-      <CommandInput value={query} onValueChange={setQuery} placeholder="Search projects, bills, suppliers, people" />
+      <CommandInput value={query} onValueChange={setQuery} placeholder={t("Search projects, bills, suppliers, people")} />
       <CommandList className="max-h-[60vh]">
         {typing ? (
           <>
-            <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>
+            <CommandEmpty>{t("Nothing matches “{0}”.", query)}</CommandEmpty>
             {groups.map(({ title, icon: Icon, hits }) => {
               const found = hits.filter((hit) => matches(query, hit.text)).slice(0, 6);
               return (
@@ -86,7 +87,7 @@ function SearchBody({ close }: { close: () => void }) {
           </>
         ) : (
           <>
-            <CommandGroup heading="Record something">
+            <CommandGroup heading={t("Record something")}>
               {quickActions.map(({ label, icon: Icon, run }) => (
                 <CommandItem
                   key={label}
@@ -99,7 +100,7 @@ function SearchBody({ close }: { close: () => void }) {
                 </CommandItem>
               ))}
             </CommandGroup>
-            <CommandGroup heading="Go to">
+            <CommandGroup heading={t("Go to")}>
               {NAV_ITEMS.filter((item) => can(item.module, "view")).map((item) => (
                 <CommandItem key={item.href} onSelect={() => go(item.href)}>
                   <item.icon className="text-muted-foreground" aria-hidden /> {item.label}

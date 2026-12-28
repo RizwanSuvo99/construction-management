@@ -2,6 +2,7 @@ import { sum } from "@/lib/books";
 import { commit, getDb } from "@/store/database-store";
 import type { Investment, Payment } from "@/types";
 import { ServiceError } from "./data-source";
+import { t } from "@/i18n";
 import { assertCan, findOrFail, logEntry, newId, nextNumber } from "./shared";
 
 export type InvestmentInput = Omit<Investment, "id" | "number">;
@@ -44,7 +45,7 @@ export const financeService = {
     const { expenses, payments } = getDb();
     const expense = findOrFail(expenses, input.expenseId, "bill");
     const due = expense.amount - sum(payments.filter((row) => row.expenseId === expense.id), (row) => row.amount);
-    if (input.amount > due + 0.001) throw new ServiceError("The payment is more than the amount still due on this bill.");
+    if (input.amount > due + 0.001) throw new ServiceError(t("The payment is more than the amount still due on this bill."));
     const record: Payment = { ...input, id: newId("pay"), number: nextNumber("PAY", payments.map((row) => row.number)) };
     await commit([
       { type: "put", collection: "payments", record },

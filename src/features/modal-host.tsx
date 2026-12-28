@@ -1,5 +1,6 @@
 "use client";
 
+import { getDb } from "@/store/database-store";
 import { useOpenModal } from "@/store/modal-store";
 import { DocumentForm } from "./documents/document-form";
 import { CategoryForm } from "./expenses/category-form";
@@ -11,6 +12,9 @@ import { ProgressForm, StageForm } from "./projects/progress-forms";
 import { SupplierForm } from "./suppliers/supplier-form";
 import { RoleForm, UserForm } from "./users/user-forms";
 import { EmployeeForm, WageForm } from "./workforce/workforce-forms";
+
+/** Forms edit what is stored, not the translated name shown on screen. */
+const stored = <T extends { id: string }>(rows: T[], shown: T | undefined) => shown && (rows.find((row) => row.id === shown.id) ?? shown);
 
 /** One place renders whichever form is open. A new key gives each opening a clean form. */
 export function ModalHost() {
@@ -24,11 +28,11 @@ export function ModalHost() {
     case "investment":
       return <InvestmentForm key={modal.key} {...modal.props} />;
     case "category":
-      return <CategoryForm key={modal.key} {...modal.props} />;
+      return <CategoryForm key={modal.key} {...modal.props} category={stored(getDb().categories, modal.props.category)} />;
     case "supplier":
       return <SupplierForm key={modal.key} {...modal.props} />;
     case "material":
-      return <MaterialForm key={modal.key} {...modal.props} />;
+      return <MaterialForm key={modal.key} {...modal.props} material={stored(getDb().materials, modal.props.material)} />;
     case "stock":
       return <StockForm key={modal.key} {...modal.props} />;
     case "employee":
@@ -44,6 +48,6 @@ export function ModalHost() {
     case "user":
       return <UserForm key={modal.key} {...modal.props} />;
     case "role":
-      return <RoleForm key={modal.key} {...modal.props} />;
+      return <RoleForm key={modal.key} {...modal.props} role={stored(getDb().roles, modal.props.role)} />;
   }
 }
