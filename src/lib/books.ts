@@ -366,7 +366,7 @@ function stockLine(material: Material, rows: Database["inventory"], project?: Pr
     material,
     project,
     purchased: round(purchased),
-    used: round(-quantityOf("usage")),
+    used: round(0 - quantityOf("usage")),
     adjusted: round(quantityOf("adjustment")),
     remaining,
     averagePrice: purchased ? purchaseValue / purchased : 0,
