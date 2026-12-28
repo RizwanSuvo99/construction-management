@@ -3,8 +3,9 @@ import { roleCan } from "@/lib/access";
 import { getDb } from "@/store/database-store";
 import type { ActivityAction, ActivityLog, ModuleKey, PermissionAction } from "@/types";
 import { type Operation, ServiceError } from "./data-source";
+import { randomId } from "@/lib/random-id";
 
-export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+export const newId = (prefix: string) => `${prefix}-${randomId()}`;
 
 /** Next human-readable number in a series, e.g. EXP-0101. */
 export function nextNumber(prefix: string, existing: string[]): string {

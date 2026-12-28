@@ -1,4 +1,5 @@
 import type { Attachment } from "@/types";
+import { randomId } from "@/lib/random-id";
 
 /** Files at or under this size are kept with the record; larger ones last for the visit. */
 const PERSIST_LIMIT = 350 * 1024;
@@ -48,7 +49,7 @@ export async function toAttachment(file: File): Promise<Attachment> {
     }
   }
   return {
-    id: crypto.randomUUID(),
+    id: randomId(),
     name: file.name,
     mimeType: blob.type || file.type || "application/octet-stream",
     size: blob.size,
