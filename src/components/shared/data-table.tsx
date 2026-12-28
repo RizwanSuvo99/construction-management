@@ -123,7 +123,7 @@ export function DataTable<T>({ rows, columns, rowId, rowHref, mobile, initialSor
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto md:block">
+      <div className="relative hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-[0.8125rem]">
           <thead>
             <tr className="border-b bg-muted/60">

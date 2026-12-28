@@ -15,13 +15,13 @@ export function StageStrip({ stages, className }: { stages: ProjectStage[]; clas
   );
 }
 
-/** Budget spent, with a tick at physical progress: a bar past its tick is spending ahead of the work. */
+/** Budget spent, with a tick at physical progress: a bar past its tick is spending ahead of the work, and turns amber from 85%. */
 export function BudgetMeter({ used, progress, className }: { used: number; progress?: number; className?: string }) {
   const label = `${Math.round(used)}% of budget spent${progress === undefined ? "" : `, ${Math.round(progress)}% built`}`;
   return (
     <div className={cn("relative h-2 w-full", className)} role="img" aria-label={label} title={label}>
       <div className="h-full overflow-hidden rounded-[1px] bg-[#d9ddd4]">
-        <div className={cn("h-full", used > 100 ? "bg-chart-4" : used >= 85 ? "bg-chart-2" : "bg-chart-1")} style={{ width: `${Math.min(100, used)}%` }} />
+        <div className={cn("h-full", used > 100 ? "bg-chart-4" : used >= 85 && used > (progress ?? 0) ? "bg-chart-2" : "bg-chart-1")} style={{ width: `${Math.min(100, used)}%` }} />
       </div>
       {progress !== undefined && (
         <span className="absolute -inset-y-1 w-0.5 bg-foreground ring-1 ring-card" style={{ left: `calc(${Math.min(100, progress)}% - 1px)` }} />

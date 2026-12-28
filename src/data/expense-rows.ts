@@ -145,14 +145,14 @@ export type InvestmentRow = ["land" | "construction", string, number, string, "B
 
 export const investmentRows: Record<string, InvestmentRow[]> = {
   "prj-cumilla": [
-    ["land", "Managing Director's capital", 142, "2025-11-10", "Bank transfer"],
+    ["land", "Managing Director's capital", 143, "2025-11-10", "Bank transfer"],
     ["construction", "Managing Director's capital", 55, "2025-12-28", "Bank transfer"],
     ["construction", "Flat booking advances", 38, "2026-02-20", "Cheque"],
     ["construction", "Partner: Anisur Rahman", 35, "2026-06-14", "Bank transfer"],
     ["construction", "Flat booking advances", 30, "2026-12-03", "Cheque"],
   ],
   "prj-vatara": [
-    ["land", "Managing Director's capital", 575, "2025-09-05", "Pay order"],
+    ["land", "Managing Director's capital", 587, "2025-09-05", "Pay order"],
     ["construction", "Partner: Tahmina Ahmed", 130, "2026-01-04", "Bank transfer"],
     ["construction", "Construction loan, tranche 1", 120, "2026-04-10", "Bank transfer"],
     ["construction", "Construction loan, tranche 2", 75, "2026-09-15", "Bank transfer"],
@@ -165,7 +165,7 @@ export const investmentRows: Record<string, InvestmentRow[]> = {
     ["construction", "Client milestone 3", 65, "2026-08-04", "Bank transfer"],
   ],
   "prj-sylhet": [
-    ["land", "Partner: Alhaj Moinul Haque", 262, "2026-02-02", "Pay order"],
+    ["land", "Partner: Alhaj Moinul Haque", 270, "2026-02-02", "Pay order"],
     ["construction", "Managing Director's capital", 70, "2026-05-10", "Bank transfer"],
     ["construction", "Shop pre-booking", 48, "2026-10-02", "Cheque"],
   ],
@@ -179,7 +179,7 @@ export const investmentRows: Record<string, InvestmentRow[]> = {
     ["construction", "Partner: Sheikh Kabir Ahmed", 34, "2026-03-02", "Bank transfer"],
   ],
   "prj-coxsbazar": [
-    ["land", "Partner: Bay Hospitality Ltd.", 345, "2026-05-02", "Pay order"],
+    ["land", "Partner: Bay Hospitality Ltd.", 366, "2026-05-02", "Pay order"],
     ["construction", "Partner: Bay Hospitality Ltd.", 110, "2026-08-10", "Bank transfer"],
     ["construction", "Managing Director's capital", 60, "2026-11-02", "Bank transfer"],
   ],

@@ -152,7 +152,6 @@ export function ProjectForm({ project }: { project?: Project }) {
     const { district, type } = getValues();
     if (district && type) setValue("code", generateProjectCode(district, type), { shouldValidate: true });
   };
-  /** The land estimate follows its parts until someone overrides it. */
   const landTotal = () => {
     const { purchasePrice, registrationCost, developmentCost } = getValues();
     return (purchasePrice || 0) + (registrationCost || 0) + (developmentCost || 0);

@@ -96,10 +96,10 @@ export function DetailList({ items, columns = 1 }: { items: Fact[]; columns?: 1 
   );
 }
 
-export function EmptyState({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
+export function EmptyState({ title, description, action, heading: Heading = "p" }: { title: string; description?: string; action?: React.ReactNode; heading?: "p" | "h1" }) {
   return (
     <div className="px-6 py-10 text-center">
-      <p className="font-medium">{title}</p>
+      <Heading className="font-medium">{title}</Heading>
       {description && <p className="mx-auto mt-1 max-w-[48ch] text-muted-foreground">{description}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>

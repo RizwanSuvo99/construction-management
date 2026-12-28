@@ -160,7 +160,7 @@ export function DashboardPage() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title="Monthly expense trend" description="Bills by the month they were raised.">
-          <TrendChart label="Monthly expenses" data={months} series={[SERIES.spent]} height={230} />
+          <TrendChart label="Monthly expenses" data={months} series={[SERIES.spent]} height={330} />
         </Panel>
         <Panel title="Projects by location" description="Sites and their budgets in each division.">
           <Locations rows={live} />
