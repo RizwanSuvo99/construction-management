@@ -15,14 +15,14 @@ export const PAGES = [
 ];
 
 /** Opens every page by its address. A page is fine when it shows its content or says why it cannot, fits the screen and reports no problem. */
-export async function sweep(role, options) {
+export async function sweep(role, options, part = 0, parts = 1) {
   const { page, context, problems } = await as(role, options);
   await page.goto(`${APP}/reports`);
   await page.locator("main#content").waitFor();
   const reports = await page.locator("main a[href^='/reports/']").evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute("href")))]);
   const allowed = [];
   const english = new Set();
-  for (const at of [...PAGES, ...reports]) {
+  for (const at of [...PAGES, ...reports].filter((_, index) => index % parts === part)) {
     // Typing the address is checked once, for the Super Admin; following links inside the app is much quicker.
     if (role === "admin" && !options) await page.goto(APP + at);
     else {
