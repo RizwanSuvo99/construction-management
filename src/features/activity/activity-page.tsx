@@ -62,7 +62,7 @@ export function ActivityTable({ entries, hideProject }: { entries: ActivityLog[]
         mobile={(row) => (
           <div>
             <p className="font-medium">{t(row.record)}</p>
-            <p className="text-[0.8125rem]">{row.description}</p>
+            <p className="text-[0.8125rem]">{tStored(row.description)}</p>
             <p className="num mt-0.5 text-xs text-muted-foreground">
               {books.users.get(row.userId)?.name ?? t("Former user")}, {fmt.dateTime(row.at)}
             </p>

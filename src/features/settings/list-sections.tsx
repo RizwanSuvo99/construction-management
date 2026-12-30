@@ -27,7 +27,7 @@ export function ProjectTypeSection() {
   const used = new Set(db.projects.map((project) => project.type));
   return (
     <Panel title={t("Project types")} description={t("Offered when creating a project. A type in use cannot be removed.")}>
-      <ListEditor values={settings.projectTypes} itemName={t("project type")} locked={!can("settings", "edit")} blocked={(value) => (used.has(value) ? t("in use") : undefined)} onChange={(projectTypes) => run(() => settingsService.update({ projectTypes }, "Project types"), t("Project types updated"))} />
+      <ListEditor values={settings.projectTypes} itemName={t("project type")} locked={!can("settings", "edit")} blocked={(value) => (used.has(value) ? t("in use") : undefined)} onChange={(projectTypes) => run(() => settingsService.update({ projectTypes }), t("Project types updated"))} />
     </Panel>
   );
 }
@@ -52,7 +52,7 @@ export function LocationSection() {
                   <Checkbox
                     checked={on}
                     disabled={locked || pending || (on && settings.divisions.length === 1)}
-                    onCheckedChange={() => void run(() => settingsService.update({ divisions: on ? settings.divisions.filter((item) => item !== name) : [...settings.divisions, name].sort() }, "Divisions"), t("Divisions updated"))}
+                    onCheckedChange={() => void run(() => settingsService.update({ divisions: on ? settings.divisions.filter((item) => item !== name) : [...settings.divisions, name].sort() }), t("Divisions updated"))}
                   />
                   <span className="flex-1">{t(name)}</span>
                   <span className="text-xs text-muted-foreground">{plural(districtsOf(name).length, "district")}</span>
@@ -82,7 +82,7 @@ export function LocationSection() {
           itemName={t("upazila or thana")}
           locked={locked}
           blocked={(value) => (inUse.has(value) ? t("in use") : undefined)}
-          onChange={(values) => run(() => settingsService.update({ customUpazilas: { ...settings.customUpazilas, [district]: values } }, "Locations"), t("Locations updated"))}
+          onChange={(values) => run(() => settingsService.update({ customUpazilas: { ...settings.customUpazilas, [district]: values } }), t("Locations updated"))}
         />
         <p className="mt-4 text-[0.8125rem] text-muted-foreground">
           {t("Built in for {0}: {1}", t(district), upazilasOf(division, district).map((name) => t(name)).join(", "))}
@@ -99,7 +99,7 @@ export function NotificationSection() {
   const { run } = useAction();
   const locked = !can("settings", "edit");
   const rules = settings.notifications;
-  const save = (patch: Partial<Rules>) => void run(() => settingsService.update({ notifications: { ...rules, ...patch } }, "Notification preferences"), t("Preferences saved"));
+  const save = (patch: Partial<Rules>) => void run(() => settingsService.update({ notifications: { ...rules, ...patch } }), t("Preferences saved"));
   return (
     <div className="grid grid-cols-1 gap-4">
       <Panel title={t("What to notify about")} flush>
@@ -151,18 +151,18 @@ function RuleField({ label, suffix, value, min, max, disabled, onSave }: { label
 export function DataSection() {
   const { db, can } = useApp();
   return (
-    <Panel title={t("Sample data")} description={t("This version has no server or database. Everything you add or change stays in this browser only, and clearing site data removes it.")}>
+    <Panel title={t("Sample data")} description={t("Made-up records for trying the app out before real work starts.")}>
       <p>
         {t("Currently holding {0}, {1} and {2}.", plural(db.projects.length, "project"), plural(db.expenses.length, "expense"), plural(db.payments.length, "payment"))}
       </p>
       <Button
         className="mt-4"
         variant="outline"
-        disabled={!can("settings", "delete")}
+        disabled={!can("settings", "delete") || !db.session.sampleReset}
         onClick={() =>
           confirm({
             title: t("Restore the sample data?"),
-            description: t("Every change made in this browser is discarded and the original sample records come back. This cannot be undone."),
+            description: t("Every project, bill, payment, file and other record in the database is deleted, for everyone, and the original sample records come back. This cannot be undone."),
             confirmLabel: t("Restore sample data"),
             success: t("Sample data restored"),
             action: () => settingsService.restoreSampleData(),
@@ -171,6 +171,7 @@ export function DataSection() {
       >
         <RotateCcw />{" "}{t("Restore sample data")}
       </Button>
+      {!db.session.sampleReset && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{t("Switched off on this server, so real records cannot be deleted by mistake.")}</p>}
     </Panel>
   );
 }

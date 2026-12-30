@@ -1,10 +1,28 @@
-import { t } from "@/i18n";
+import { useSyncExternalStore } from "react";
+import { api } from "@/services/api";
 import type { Attachment } from "@/types";
-import { randomId } from "@/lib/random-id";
 
-/** Files at or under this size are kept with the record; larger ones last for the visit. */
-const PERSIST_LIMIT = 350 * 1024;
-const MAX_IMAGE_EDGE = 1200;
+let uploads = 0;
+const watchers = new Set<() => void>();
+const count = (change: number) => {
+  uploads += change;
+  watchers.forEach((watcher) => watcher());
+};
+
+/** True while any chosen file is still on its way, so a form is not saved without it. */
+export const useUploading = () =>
+  useSyncExternalStore(
+    (watcher) => {
+      watchers.add(watcher);
+      return () => {
+        watchers.delete(watcher);
+      };
+    },
+    () => uploads > 0,
+    () => false,
+  );
+
+const MAX_IMAGE_EDGE = 1600;
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 export function saveBlob(blob: Blob, filename: string) {
@@ -15,14 +33,6 @@ export function saveBlob(blob: Blob, filename: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-const readAsDataUrl = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error(t("The file could not be read.")));
-    reader.readAsDataURL(blob);
-  });
 
 async function shrinkImage(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -39,35 +49,35 @@ async function shrinkImage(file: File): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", 0.78));
 }
 
-/** Prepares a chosen file for a record, shrinking photos so they fit in browser storage. */
+/** Uploads a chosen file, shrinking photos first. The record it belongs to is saved with the id that comes back. */
 export async function toAttachment(file: File): Promise<Attachment> {
-  let blob: Blob = file;
-  if (file.type.startsWith("image/") && file.type !== "image/svg+xml") {
+  count(1);
+  try {
+    const { blob, name } = await prepare(file);
+    return await api.upload<Attachment>("/files", blob, name);
+  } finally {
+    count(-1);
+  }
+}
+
+async function prepare(file: File): Promise<{ blob: Blob; name: string }> {
+  if (file.type.startsWith("image/")) {
     try {
-      blob = await shrinkImage(file);
+      const smaller = await shrinkImage(file);
+      if (smaller.size < file.size) return { blob: smaller, name: file.name.replace(/\.[^.]+$|$/, ".jpg") };
     } catch {
-      blob = file;
+      // Not every browser can redraw every format; the original is fine too.
     }
   }
-  return {
-    id: randomId(),
-    name: file.name,
-    mimeType: blob.type || file.type || "application/octet-stream",
-    size: blob.size,
-    url: blob.size <= PERSIST_LIMIT ? await readAsDataUrl(blob) : URL.createObjectURL(blob),
-  };
+  return { blob: file, name: file.name };
 }
 
 /** Saves the real file when there is one, otherwise a text sheet describing the sample record. */
 export async function downloadAttachment(file: Attachment, details: [string, string][] = []) {
   if (file.url) {
-    try {
-      saveBlob(await (await fetch(file.url)).blob(), file.name);
-      return;
-    } catch {
-      // The session file is gone; fall through to the description.
-    }
+    saveBlob(await api.blob(file.url), file.name);
+    return;
   }
-  const lines = [`File: ${file.name}`, ...details.map(([label, value]) => `${label}: ${value}`), "", "Sample record. The original file is not stored in this demonstration."];
+  const lines = [`File: ${file.name}`, ...details.map(([label, value]) => `${label}: ${value}`), "", "Sample record. No file was ever attached to it."];
   saveBlob(new Blob([lines.join("\n")], { type: "text/plain" }), `${file.name.replace(/\.[^.]+$/, "")}.txt`);
 }

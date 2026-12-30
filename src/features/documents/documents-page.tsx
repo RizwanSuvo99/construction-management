@@ -13,6 +13,7 @@ import { RowActions } from "@/components/shared/row-actions";
 import { Button } from "@/components/ui/button";
 import { DOCUMENT_TYPES } from "@/config/constants";
 import { VoucherSheet, voucherDetails } from "@/features/expenses/voucher";
+import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { matches, useFilters } from "@/hooks/use-filters";
 import { useOptions } from "@/hooks/use-options";
@@ -59,6 +60,7 @@ function useFileRows(projectId?: string): FileRow[] {
 
 export function DocumentTable({ projectId }: { projectId?: string }) {
   const { books, can, fmt } = useApp();
+  const { run } = useAction();
   const options = useOptions();
   const all = useFileRows(projectId);
   const [preview, setPreview] = useState<FileRow | null>(null);
@@ -87,7 +89,7 @@ export function DocumentTable({ projectId }: { projectId?: string }) {
       label={row.title}
       actions={[
         { label: t("Preview"), icon: Eye, onSelect: () => setPreview(row) },
-        { label: t("Download"), icon: Download, onSelect: () => void downloadAttachment(row.file, detailsOf(row)) },
+        { label: t("Download"), icon: Download, onSelect: () => void run(() => downloadAttachment(row.file, detailsOf(row))) },
         { label: t("Open bill"), icon: ReceiptText, href: `/expenses/${row.bill?.id}`, hidden: !row.bill },
         { label: t("Edit"), icon: Pencil, onSelect: () => openModal("document", { document: row.document }), hidden: !row.document || !can("documents", "edit") },
         {

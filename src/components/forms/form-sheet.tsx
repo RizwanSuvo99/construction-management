@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { closeModal } from "@/store/modal-store";
 import { t } from "@/i18n";
+import { useUploading } from "@/lib/files";
 import { cn } from "@/lib/utils";
 
 /** Side sheet for record forms: the page stays in view, the actions stay in reach. */
@@ -24,6 +25,7 @@ export function FormSheet({
   wide?: boolean;
   children: React.ReactNode;
 }) {
+  const uploading = useUploading();
   return (
     <Sheet open onOpenChange={(open) => !open && !pending && closeModal()}>
       <SheetContent
@@ -42,7 +44,7 @@ export function FormSheet({
             <Button type="button" variant="outline" disabled={pending} onClick={closeModal}>
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" disabled={pending || uploading}>
               {pending ? t("Saving") : submitLabel}
             </Button>
           </div>

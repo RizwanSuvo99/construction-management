@@ -12,7 +12,7 @@ import { useApp } from "@/hooks/use-app";
 import { useOptions } from "@/hooks/use-options";
 import { sum } from "@/lib/books";
 import { toISODate, today } from "@/lib/dates";
-import { files, isoDate, method, nonNegative, orUndefined, phone, positive, required } from "@/lib/validation";
+import { files, isoDate, method, nonNegative, orUndefined, phone, positive, quantity, required } from "@/lib/validation";
 import { employeeService } from "@/services";
 import { closeModal, type ModalProps } from "@/store/modal-store";
 import { t } from "@/i18n";
@@ -81,7 +81,7 @@ const wageSchema = z
   .object({
     employeeId: required(t("Choose a person")),
     projectId: required(t("Choose the project that bears the cost")),
-    units: positive(t("Enter a number above 0")),
+    units: quantity(t("Enter a number above 0")),
     rate: positive(t("Enter a rate above 0")),
     paidAmount: nonNegative(),
     method,

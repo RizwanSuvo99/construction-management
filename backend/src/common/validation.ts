@@ -39,8 +39,10 @@ export const Whole = (min: number, max: number) => applyDecorators(ApiProperty({
 export const OptionalNumber = (min: number, max: number) => applyDecorators(ApiPropertyOptional({ minimum: min, maximum: max }), IsOptional(), IsNumber(), Min(min), Max(max));
 export const Bool = () => applyDecorators(ApiProperty(), IsBoolean());
 
-export const Email = () => applyDecorators(ApiProperty({ format: "email" }), trim, IsString(), MaxLength(200), Matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, { message: "$property must be an email address" }));
-export const OptionalEmail = () => applyDecorators(OptionalText(200), ValidateIf((_, value) => value !== ""), Matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, { message: "$property must be an email address" }));
+// ASCII only: other letters change case differently here and in PostgreSQL, so one account could be addressed in several ways.
+const EMAIL = /^[!-?A-~]+@[!-?A-~]+\.[!-?A-~]+$/;
+export const Email = () => applyDecorators(ApiProperty({ format: "email" }), trim, IsString(), MaxLength(200), Matches(EMAIL, { message: "$property must be an email address" }));
+export const OptionalEmail = () => applyDecorators(OptionalText(200), ValidateIf((_, value) => value !== ""), Matches(EMAIL, { message: "$property must be an email address" }));
 /** The same pattern the forms use. */
 export const Phone = () => applyDecorators(ApiProperty({ example: "01711-000000" }), trim, Matches(/^(?:\+?88)?0\d[\d-]{7,11}$/, { message: "$property must be a Bangladeshi number" }));
 

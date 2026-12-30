@@ -32,6 +32,9 @@ const patterns = TEMPLATES.map((template) => ({
 /** The log holds names such as "structural work" in lower case. */
 const lowerCase = new Map(isBangla ? Object.entries(bn).map(([key, text]) => [key.toLowerCase(), text]) : []);
 
+/** A name or unit inside a sentence, whatever its capitals. */
+export const tWord = (word: string) => (bn[word] ? t(word) : isBangla ? (lowerCase.get(word.toLowerCase()) ?? word) : word);
+
 /** Shows a stored log sentence in the current language. */
 export function tStored(text: string): string {
   if (!isBangla || bn[text]) return t(text);

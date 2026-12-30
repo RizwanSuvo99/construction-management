@@ -45,7 +45,7 @@ export function FormatSection() {
   const sample = createFormatters({ ...settings, ...toSettings(values) });
   const usedUnits = new Set([...db.expenses.map((item) => item.unit), ...db.materials.map((item) => item.unit)]);
   const submit = handleSubmit(async (next) => {
-    if (await run(() => settingsService.update(toSettings(next), "Currency and formats"), t("Formats saved"))) reset(next);
+    if (await run(() => settingsService.update(toSettings(next)), t("Formats saved"))) reset(next);
   });
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -66,7 +66,7 @@ export function FormatSection() {
           itemName={t("unit")}
           locked={locked}
           blocked={(value) => (usedUnits.has(value) ? t("in use") : undefined)}
-          onChange={(units) => run(() => settingsService.update({ units }, "Measurement units"), t("Units updated"))}
+          onChange={(units) => run(() => settingsService.update({ units }), t("Units updated"))}
         />
       </Panel>
     </div>

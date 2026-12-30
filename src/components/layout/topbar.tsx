@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, History, Plus, Search, Settings, UserRound } from "lucide-react";
+import { Bell, History, LogOut, Plus, Search, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PersonAvatar } from "@/components/shared/avatar";
@@ -10,12 +10,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
-import { settingsService } from "@/services";
+import { authService, settingsService } from "@/services";
 import { Breadcrumbs } from "./breadcrumbs";
 import { digits, locale, type Locale, setLocale, t } from "@/i18n";
 import { setTheme, type Theme, THEME_LABELS, useTheme } from "@/lib/theme";
 import { LANGUAGES, LanguageButton, ThemeButton } from "./preference-controls";
 import { useQuickActions } from "./quick-actions";
+import { ViewAsItems } from "./view-as";
 
 export function Topbar({ onSearch }: { onSearch: () => void }) {
   return (
@@ -94,7 +95,7 @@ function NotificationBell() {
 }
 
 function UserMenu() {
-  const { user, role, db, can } = useApp();
+  const { user, role, can } = useApp();
   const theme = useTheme();
   const { run } = useAction();
   return (
@@ -143,18 +144,10 @@ function UserMenu() {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>{t("View the app as")}</DropdownMenuLabel>
-        {db.users
-          .filter((item) => item.active)
-          .map((item) => (
-            <DropdownMenuItem key={item.id} onSelect={() => void run(() => settingsService.switchUser(item.id), t("Now viewing as {0}", item.name))}>
-              <Check className={item.id === user.id ? undefined : "opacity-0"} />
-              <span className="min-w-0">
-                <span className="block truncate">{item.name}</span>
-                <span className="block text-xs text-muted-foreground">{db.roles.find((row) => row.id === item.roleId)?.name}</span>
-              </span>
-            </DropdownMenuItem>
-          ))}
+        <DropdownMenuItem onSelect={() => void run(() => authService.logout())}>
+          <LogOut />{" "}{t("Sign out")}
+        </DropdownMenuItem>
+        <ViewAsItems />
       </DropdownMenuContent>
     </DropdownMenu>
   );

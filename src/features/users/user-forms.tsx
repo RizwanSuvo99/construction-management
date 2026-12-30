@@ -12,8 +12,8 @@ import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { shortLocation } from "@/lib/format";
 import { phone, required } from "@/lib/validation";
-import { userService } from "@/services";
-import { closeModal, type ModalProps } from "@/store/modal-store";
+import { type PasswordLink, userService } from "@/services";
+import { closeModal, openModal, type ModalProps } from "@/store/modal-store";
 import { t } from "@/i18n";
 import type { ModuleKey, Permission, PermissionAction } from "@/types";
 
@@ -47,11 +47,21 @@ export function UserForm({ user }: ModalProps["user"]) {
   });
   const allProjects = useWatch({ control, name: "allProjects" });
   const submit = handleSubmit(async (values) => {
-    const input = { ...values, projectIds: values.allProjects ? [] : values.projectIds, photo: user?.photo };
-    if (await run(() => userService.save(input, user?.id), user ? t("User saved") : t("User created"))) closeModal();
+    const input = { ...values, projectIds: values.allProjects ? [] : values.projectIds };
+    let link: PasswordLink | undefined;
+    const saved = await run(
+      async () => {
+        if (user) await userService.update(user.id, input);
+        else link = (await userService.create(input)).passwordLink;
+      },
+      user ? t("User saved") : t("User created"),
+    );
+    if (!saved) return;
+    if (link) openModal("password-link", { name: input.name, link });
+    else closeModal();
   });
   return (
-    <FormSheet title={user ? t("Edit {0}", user.name) : t("Create user")} description={t("Sign-in is added with the backend. For now, a user can be viewed from the account menu.")} submitLabel={user ? t("Save user") : t("Create user")} pending={pending} onSubmit={submit}>
+    <FormSheet title={user ? t("Edit {0}", user.name) : t("Create user")} description={user ? undefined : t("You get a link to pass on, which lets them choose their own password.")} submitLabel={user ? t("Save user") : t("Create user")} pending={pending} onSubmit={submit}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField control={control} name="name" label={t("Full name")} />
         <TextField control={control} name="email" label={t("Email")} type="email" />

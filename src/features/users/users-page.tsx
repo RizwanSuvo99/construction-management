@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2, UserPlus } from "lucide-react";
+import { KeyRound, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { PersonAvatar } from "@/components/shared/avatar";
 import { confirm } from "@/components/shared/confirm";
@@ -10,11 +10,12 @@ import { PageHeader, Panel } from "@/components/shared/page";
 import { RowActions } from "@/components/shared/row-actions";
 import { Status } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
+import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { matches, useFilters } from "@/hooks/use-filters";
 import { plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { userService } from "@/services";
+import { type PasswordLink, userService } from "@/services";
 import { openModal } from "@/store/modal-store";
 import type { User } from "@/types";
 import { t } from "@/i18n";
@@ -22,18 +23,34 @@ import { PermissionGrid } from "./user-forms";
 
 const ActiveBadge = ({ user }: { user: User }) => <Status tone={user.active ? "positive" : "neutral"}>{user.active ? t("Active") : t("Inactive")}</Status>;
 
+const AccountState = ({ user }: { user: User }) => (
+  <>
+    <ActiveBadge user={user} />
+    {user.active && !user.hasPassword && <span className="mt-1 block text-xs text-muted-foreground">{t("No password chosen yet")}</span>}
+  </>
+);
+
 export function UsersPage() {
   const { db, books, can, fmt, user: me } = useApp();
+  const { run } = useAction();
   const { values, set, reset, active, changed } = useFilters({ search: "", role: "", status: "" });
   const roleOf = (user: User) => db.roles.find((role) => role.id === user.roleId)?.name ?? t("No role");
   const accessOf = (user: User) => (user.allProjects ? t("All projects") : user.projectIds.map((id) => books.projects.get(id)?.name).filter(Boolean).join(", ") || t("None"));
   const rows = db.users.filter((user) => matches(values.search, user.name, user.email, user.phone) && (!values.role || user.roleId === values.role) && (!values.status || String(user.active) === values.status));
 
+  const sendLink = async (user: User) => {
+    let link: PasswordLink | undefined;
+    await run(async () => {
+      link = await userService.createPasswordLink(user.id);
+    });
+    if (link) openModal("password-link", { name: user.name, link });
+  };
   const actions = (user: User) => (
     <RowActions
       label={user.name}
       actions={[
         { label: t("Edit access"), icon: Pencil, onSelect: () => openModal("user", { user }), hidden: !can("users", "edit") },
+        { label: t("New password link"), icon: KeyRound, onSelect: () => void sendLink(user), hidden: !can("users", "edit") || !user.active || user.id === me.id },
         {
           label: t("Delete"),
           icon: Trash2,
@@ -50,7 +67,7 @@ export function UsersPage() {
     { id: "phone", header: t("Phone"), value: (user) => user.phone, cell: (user) => <span className="num whitespace-nowrap">{user.phone}</span> },
     { id: "access", header: t("Project access"), value: accessOf, cell: (user) => <span className="block max-w-80">{accessOf(user)}</span> },
     { id: "last", header: t("Last active"), value: (user) => user.lastActiveAt ?? "", cell: (user) => <span className="num whitespace-nowrap">{user.lastActiveAt ? fmt.dateTime(user.lastActiveAt) : t("Never")}</span> },
-    { id: "status", header: t("Status"), value: (user) => (user.active ? t("Active") : t("Inactive")), cell: (user) => <ActiveBadge user={user} /> },
+    { id: "status", header: t("Status"), value: (user) => (user.active ? t("Active") : t("Inactive")), cell: (user) => <AccountState user={user} /> },
     { id: "actions", header: "", cell: actions },
   ];
 
@@ -58,7 +75,7 @@ export function UsersPage() {
     <>
       <PageHeader
         title={t("Users")}
-        description={t("Who can use the app, in which role, and for which projects. To see what someone sees, choose them in the account menu.")}
+        description={t("Who can use the app, in which role, and for which projects.")}
         actions={
           can("users", "create") && (
             <Button onClick={() => openModal("user", {})}>
@@ -88,7 +105,7 @@ export function UsersPage() {
                 <p className="text-[0.8125rem] text-muted-foreground">{roleOf(user)}</p>
                 <p className="text-xs text-muted-foreground">{accessOf(user)}</p>
                 <div className="mt-1.5">
-                  <ActiveBadge user={user} />
+                  <AccountState user={user} />
                 </div>
               </div>
               {actions(user)}

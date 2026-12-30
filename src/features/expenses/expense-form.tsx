@@ -10,7 +10,7 @@ import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { useOptions } from "@/hooks/use-options";
 import { shiftDate, today } from "@/lib/dates";
-import { files, isoDate, method, nonNegative, orUndefined, positive, required } from "@/lib/validation";
+import { files, isoDate, method, nonNegative, orUndefined, positive, quantity as quantityRule, required } from "@/lib/validation";
 import { billTotal, expenseService } from "@/services";
 import { closeModal, type ModalProps } from "@/store/modal-store";
 import { t } from "@/i18n";
@@ -34,7 +34,7 @@ const schema = z
     payeeName: z.string(),
     materialId: z.string(),
     itemName: z.string(),
-    quantity: positive(t("Enter a quantity above 0")),
+    quantity: quantityRule(t("Enter a quantity above 0")),
     unit: required(t("Choose a unit")),
     unitPrice: positive(t("Enter a price above 0")),
     date: isoDate(),

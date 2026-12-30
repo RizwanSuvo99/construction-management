@@ -10,6 +10,7 @@ import { DetailList, FigureStrip, PageHeader, Panel } from "@/components/shared/
 import { BillStatusBadge } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
 import { PaymentList } from "@/features/finance/payment-list";
+import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { unitName } from "@/lib/format";
 import { downloadAttachment } from "@/lib/files";
@@ -21,6 +22,7 @@ import { VoucherSheet, voucherDetails } from "./voucher";
 export function ExpenseDetail() {
   const { id } = useParams<{ id: string }>();
   const { books, can, fmt } = useApp();
+  const { pending, run } = useAction();
   const router = useRouter();
   const bill = books.billById.get(id);
   if (!bill) return <NotFound what={t("expense")} href="/expenses" back={t("All expenses")} />;
@@ -28,6 +30,7 @@ export function ExpenseDetail() {
   const payments = books.paymentsByBill.get(bill.id) ?? [];
   const parent = bill.category.id === bill.root.id ? "" : `${bill.root.name}: `;
 
+  const { voucher } = bill;
   return (
     <>
       <PageHeader
@@ -111,8 +114,8 @@ export function ExpenseDetail() {
           title={t("Voucher")}
           description={bill.voucher?.name}
           action={
-            bill.voucher && (
-              <Button variant="outline" size="sm" onClick={() => bill.voucher && void downloadAttachment(bill.voucher, voucherDetails(bill, fmt))}>
+            voucher && (
+              <Button variant="outline" size="sm" disabled={pending} onClick={() => void run(() => downloadAttachment(voucher, voucherDetails(bill, fmt)))}>
                 <Download />{" "}{t("Download")}
               </Button>
             )

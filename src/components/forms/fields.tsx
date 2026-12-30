@@ -45,7 +45,7 @@ function FieldFrame({ id, label, hint, optional, error, className, children }: {
   );
 }
 
-export function TextField<T extends FieldValues>({ control, name, type = "text", placeholder, disabled, max, min, ...frame }: FieldProps<T> & { type?: "text" | "email" | "tel" | "date"; placeholder?: string; max?: string; min?: string }) {
+export function TextField<T extends FieldValues>({ control, name, type = "text", placeholder, disabled, max, min, autoComplete, ...frame }: FieldProps<T> & { type?: "text" | "email" | "tel" | "date" | "password"; autoComplete?: string; placeholder?: string; max?: string; min?: string }) {
   const id = useId();
   return (
     <Controller
@@ -53,7 +53,7 @@ export function TextField<T extends FieldValues>({ control, name, type = "text",
       name={name}
       render={({ field, fieldState }) => (
         <FieldFrame id={id} error={fieldState.error?.message} {...frame}>
-          <Input {...field} value={field.value ?? ""} id={id} type={type} placeholder={placeholder} disabled={disabled} min={min} max={max} aria-invalid={!!fieldState.error} aria-describedby={`${id}-note`} />
+          <Input {...field} value={field.value ?? ""} id={id} type={type} autoComplete={autoComplete} placeholder={placeholder} disabled={disabled} min={min} max={max} aria-invalid={!!fieldState.error} aria-describedby={`${id}-note`} />
         </FieldFrame>
       )}
     />

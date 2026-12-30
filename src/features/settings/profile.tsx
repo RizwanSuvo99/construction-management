@@ -7,8 +7,8 @@ import { FileField, IMAGE_TYPES, TextField } from "@/components/forms/fields";
 import { DetailList, PageHeader, Panel } from "@/components/shared/page";
 import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
-import { files, phone, required } from "@/lib/validation";
-import { settingsService } from "@/services";
+import { files, newPassword, passwordsDiffer, phone, required } from "@/lib/validation";
+import { authService, settingsService } from "@/services";
 import { t } from "@/i18n";
 import { SettingsForm } from "./settings-form";
 
@@ -37,6 +37,7 @@ function ProfileFields() {
         <TextField control={control} name="phone" label={t("Phone number")} type="tel" />
         <FileField control={control} name="photo" label={t("Photo")} optional accept={IMAGE_TYPES} prompt={t("Choose or drop a photo")} className="sm:col-span-2" />
       </SettingsForm>
+      <PasswordFields />
       <Panel title={t("Your access")} description={t("Set by a Super Admin under User management.")}>
         <DetailList
           columns={2}
@@ -47,6 +48,26 @@ function ProfileFields() {
         />
       </Panel>
     </div>
+  );
+}
+
+const passwordSchema = z.object({ current: z.string().min(1, t("Enter your current password")), password: newPassword, repeat: z.string() }).refine((value) => value.password === value.repeat, passwordsDiffer);
+type PasswordValues = z.infer<typeof passwordSchema>;
+
+function PasswordFields() {
+  const { user } = useApp();
+  const { pending, run } = useAction();
+  const { control, handleSubmit, reset, formState } = useForm<PasswordValues>({ resolver: zodResolver(passwordSchema), defaultValues: { current: "", password: "", repeat: "" } });
+  const submit = handleSubmit(async ({ current, password }) => {
+    if (await run(() => authService.changePassword(current, password), t("Password changed"))) reset();
+  });
+  return (
+    <SettingsForm title={t("Password")} description={t("Changing it signs you out everywhere else.")} pending={pending} dirty={formState.isDirty} onSubmit={submit}>
+      <input type="email" name="username" autoComplete="username" value={user.email} readOnly hidden />
+      <TextField control={control} name="current" label={t("Current password")} type="password" autoComplete="current-password" className="sm:col-span-2" />
+      <TextField control={control} name="password" label={t("New password")} type="password" autoComplete="new-password" hint={t("At least 10 characters.")} />
+      <TextField control={control} name="repeat" label={t("Repeat the new password")} type="password" autoComplete="new-password" />
+    </SettingsForm>
   );
 }
 

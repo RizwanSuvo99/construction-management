@@ -29,6 +29,34 @@ function visit(path) {
 }
 
 visit(root);
+
+// Messages the server sends, which the web app translates by their English text.
+const FAILURES = new Set(["conflict", "badRequest", "forbidden", "unauthorized"]);
+const server = join(root, "../backend/src");
+for (const path of readdirSync(server, { recursive: true }).filter((name) => name.endsWith(".ts") && !name.startsWith("generated"))) {
+  const source = ts.createSourceFile(path, readFileSync(join(server, path), "utf8"), ts.ScriptTarget.Latest, true);
+  const words = path.endsWith("words.ts");
+  const add = (node) => {
+    if (node && ts.isConditionalExpression(node)) return [node.whenTrue, node.whenFalse].forEach(add);
+    if (node && ts.isStringLiteralLike(node)) keys.set(node.text, `backend/src/${path}`);
+  };
+  const walk = (node) => {
+    if (ts.isCallExpression(node)) {
+      const name = node.expression.getText(source);
+      if (FAILURES.has(name)) add(node.arguments[0]);
+      if (name === "gone") add(node.arguments[0]);
+      if (name === "body" && path.endsWith("error.filter.ts")) add(node.arguments[1]);
+    }
+    // Sentences written to the activity log.
+    if (ts.isObjectLiteralExpression(node) && node.properties.some((item) => item.name?.getText(source) === "module")) {
+      add(node.properties.find((item) => item.name?.getText(source) === "description")?.initializer);
+    }
+    if (ts.isNewExpression(node) && node.expression.getText(source) === "AppError") add(node.arguments[1]);
+    if (ts.isPropertyAssignment(node) && /^\d{3}$/.test(node.name.getText(source))) add(node.initializer);
+    node.forEachChild(walk);
+  };
+  if (!words) walk(source);
+}
 const translated = new Map();
 const repeated = [];
 for (const file of readdirSync(join(root, "i18n/bn"))) {

@@ -122,7 +122,7 @@ function UpdateRow({ item, stage }: { item: ProjectProgress; stage?: ProjectStag
             <li key={file.id}>
               <button type="button" onClick={() => setPhoto(file)} aria-label={t("Open {0}", file.name)} className="flex size-16 items-center justify-center overflow-hidden rounded-sm border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
                 {file.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- local upload
+                  // eslint-disable-next-line @next/next/no-img-element -- signed-in users only, so it cannot be optimised
                   <img src={file.url} alt="" className="size-full object-cover" />
                 ) : (
                   <Camera className="size-5 text-muted-foreground" />

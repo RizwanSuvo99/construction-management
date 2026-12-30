@@ -11,7 +11,7 @@ import { useApp } from "@/hooks/use-app";
 import { unitName } from "@/lib/format";
 import { useOptions } from "@/hooks/use-options";
 import { today } from "@/lib/dates";
-import { isoDate, nonNegative, positive, required } from "@/lib/validation";
+import { isoDate, quantity as quantityRule, required, stockLevel } from "@/lib/validation";
 import { materialService, stockOnHand } from "@/services";
 import { t } from "@/i18n";
 import { closeModal, type ModalProps } from "@/store/modal-store";
@@ -21,7 +21,7 @@ const materialSchema = z.object({
   category: required(t("Choose a material group")),
   unit: required(t("Choose a unit")),
   expenseCategoryId: required(t("Choose an expense category")),
-  reorderLevel: nonNegative(),
+  reorderLevel: stockLevel,
   notes: z.string(),
 });
 type MaterialValues = z.infer<typeof materialSchema>;
@@ -56,7 +56,7 @@ const stockSchema = z.object({
   projectId: required(t("Choose a project")),
   materialId: required(t("Choose a material")),
   direction: z.enum(["add", "remove"]),
-  quantity: positive(t("Enter a quantity above 0")),
+  quantity: quantityRule(t("Enter a quantity above 0")),
   date: isoDate(),
   note: z.string(),
 });

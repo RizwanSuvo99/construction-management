@@ -16,7 +16,8 @@ import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { useOptions } from "@/hooks/use-options";
 import { today } from "@/lib/dates";
-import { files, isoDate, nonNegative, orUndefined, positive, required } from "@/lib/validation";
+import { useUploading } from "@/lib/files";
+import { files, isoDate, nonNegative, orUndefined, positive, quantity, required } from "@/lib/validation";
 import { generateProjectCode, projectService, type ProjectInput } from "@/services";
 import { t } from "@/i18n";
 import type { LandUnit, Project, ProjectStatus } from "@/types";
@@ -38,7 +39,7 @@ const schema = z
     address: required(t("Enter the site address")),
     latitude: z.number({ error: t("Enter a number") }).min(20, t("Outside Bangladesh")).max(27, t("Outside Bangladesh")).optional(),
     longitude: z.number({ error: t("Enter a number") }).min(88, t("Outside Bangladesh")).max(93, t("Outside Bangladesh")).optional(),
-    landArea: positive(t("Enter the land area")),
+    landArea: quantity(t("Enter the land area")),
     landUnit: z.custom<LandUnit>(),
     purchasePrice: nonNegative(),
     registrationCost: nonNegative(),
@@ -112,6 +113,7 @@ export function ProjectForm({ project }: { project?: Project }) {
   const options = useOptions();
   const router = useRouter();
   const { pending, run } = useAction();
+  const uploading = useUploading();
   const { control, handleSubmit, setValue, getValues, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -148,10 +150,16 @@ export function ProjectForm({ project }: { project?: Project }) {
     },
   });
 
-  const refreshCode = () => {
-    if (project) return;
+  const refreshCode = async () => {
     const { district, type } = getValues();
-    if (district && type) setValue("code", generateProjectCode(district, type), { shouldValidate: true });
+    if (project || !district || !type) return;
+    try {
+      const code = await generateProjectCode(district, type);
+      const now = getValues();
+      if (now.district === district && now.type === type) setValue("code", code, { shouldValidate: true });
+    } catch {
+      // It is only a suggestion; the field can be typed in.
+    }
   };
   const landTotal = () => {
     const { purchasePrice, registrationCost, developmentCost } = getValues();
@@ -182,14 +190,14 @@ export function ProjectForm({ project }: { project?: Project }) {
         <Panel>
           <FormSection title={t("Basic information")}>
             <TextField control={control} name="name" label={t("Project name")} className="sm:col-span-2" />
-            <SelectField control={control} name="type" label={t("Project type")} options={asOptions(settings.projectTypes)} onSelect={refreshCode} />
+            <SelectField control={control} name="type" label={t("Project type")} options={asOptions(settings.projectTypes)} onSelect={() => void refreshCode()} />
             <TextField control={control} name="code" label={t("Project code")} hint={project ? undefined : t("Filled in from the district and type. You can change it.")} />
             <SelectField control={control} name="status" label={t("Project status")} options={PROJECT_STATUSES} />
             <SelectField control={control} name="managerId" label={t("Project manager")} optional clearable placeholder={t("Not assigned")} options={options.employees.filter((option) => books.employees.get(option.value)?.designation === "Project Manager")} />
             <TextareaField control={control} name="description" label={t("Project description")} optional className="sm:col-span-2" />
             <FileField control={control} name="cover" label={t("Cover image")} optional accept={IMAGE_TYPES} prompt={t("Choose or drop an image")} hint={t("Without one, an elevation is drawn from the type and progress.")} className="sm:col-span-2" />
           </FormSection>
-          <LocationSection control={control} setValue={setValue} onDistrict={refreshCode} />
+          <LocationSection control={control} setValue={setValue} onDistrict={() => void refreshCode()} />
           <FormSection title={t("Land information")}>
             <NumberField control={control} name="landArea" label={t("Total land area")} />
             <SelectField control={control} name="landUnit" label={t("Measurement unit")} options={asOptions(LAND_UNITS)} />
@@ -224,7 +232,7 @@ export function ProjectForm({ project }: { project?: Project }) {
         <Button type="button" variant="outline" disabled={pending} onClick={() => router.push(project ? `/projects/${project.id}` : "/projects")}>
           {t("Cancel")}
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || uploading}>
           {pending ? t("Saving") : project ? t("Save project") : t("Create project")}
         </Button>
       </div>
@@ -265,8 +273,8 @@ function LocationSection({ control, setValue, onDistrict }: { control: Control<V
       <TextField control={control} name="union" label={t("Union or municipality")} optional />
       <TextField control={control} name="area" label={t("Area or village")} optional className="sm:col-span-2" />
       <TextareaField control={control} name="address" label={t("Detailed address")} rows={2} className="sm:col-span-2" />
-      <NumberField control={control} name="latitude" label={t("Latitude")} optional hint="e.g. 23.4607" />
-      <NumberField control={control} name="longitude" label={t("Longitude")} optional hint="e.g. 91.1809" />
+      <NumberField control={control} name="latitude" label={t("Latitude")} optional hint={t("e.g. {0}", "23.4607")} />
+      <NumberField control={control} name="longitude" label={t("Longitude")} optional hint={t("e.g. {0}", "91.1809")} />
     </FormSection>
   );
 }

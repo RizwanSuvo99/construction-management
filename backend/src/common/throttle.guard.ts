@@ -18,7 +18,7 @@ function signInEmail(context: ExecutionContext): string {
   if (!Reflect.getMetadata(SIGN_IN, context.getHandler())) return "";
   const { body } = context.switchToHttp().getRequest<Request>();
   const email = (body as { email?: unknown } | undefined)?.email;
-  return typeof email === "string" ? email.trim().toLowerCase().slice(0, 200) : "";
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
 }
 
 @Injectable()

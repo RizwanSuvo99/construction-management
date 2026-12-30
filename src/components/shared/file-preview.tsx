@@ -4,6 +4,7 @@ import { Download, FileText, Paperclip } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAction } from "@/hooks/use-action";
 import { downloadAttachment } from "@/lib/files";
 import { fileSize } from "@/lib/format";
 import { t } from "@/i18n";
@@ -20,7 +21,7 @@ interface FilePreviewProps {
 /** The file itself, or a stand-in sheet built from the record. */
 export function FileSurface({ file, title, details, sheet }: FilePreviewProps) {
   if (file.url && file.mimeType.startsWith("image/")) {
-    // eslint-disable-next-line @next/next/no-img-element -- local data and object URLs
+    // eslint-disable-next-line @next/next/no-img-element -- signed-in users only, so it cannot be optimised
     return <img src={file.url} alt={title} className="mx-auto max-h-[65vh] rounded-sm border" />;
   }
   if (file.url && file.mimeType === "application/pdf") {
@@ -51,6 +52,7 @@ export function FileSurface({ file, title, details, sheet }: FilePreviewProps) {
 
 export function FilePreviewDialog({ open, onOpenChange, ...props }: FilePreviewProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { file, title, details } = props;
+  const { pending, run } = useAction();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
@@ -61,7 +63,7 @@ export function FilePreviewDialog({ open, onOpenChange, ...props }: FilePreviewP
           </DialogDescription>
         </DialogHeader>
         <FileSurface {...props} />
-        <Button variant="outline" className="justify-self-start" onClick={() => void downloadAttachment(file, details)}>
+        <Button variant="outline" className="justify-self-start" disabled={pending} onClick={() => void run(() => downloadAttachment(file, details))}>
           <Download />{" "}{t("Download")}
         </Button>
       </DialogContent>

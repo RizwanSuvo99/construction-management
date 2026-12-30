@@ -1,4 +1,5 @@
-export { ServiceError } from "./data-source";
+export { ServiceError } from "./api";
+export { authService } from "./auth-service";
 export { projectService, generateProjectCode, stageStatus } from "./project-service";
 export type { ProjectInput, StageInput, ProgressInput } from "./project-service";
 export { expenseService, categoryService, billTotal } from "./expense-service";
@@ -6,5 +7,8 @@ export type { ExpenseInput, CategoryInput } from "./expense-service";
 export { financeService } from "./finance-service";
 export { materialService, supplierService, stockOnHand } from "./supply-service";
 export { employeeService, userService } from "./people-service";
+export type { PasswordLink } from "./people-service";
 export { documentService } from "./document-service";
 export { settingsService } from "./settings-service";
+export { dashboardService } from "./dashboard-service";
+export type { DashboardFigures } from "./dashboard-service";

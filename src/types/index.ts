@@ -1,6 +1,5 @@
 /**
- * Domain model. These interfaces are the contract a future backend implements;
- * nothing in here depends on React or on the mock data layer.
+ * Domain model, in the shape the API sends it. Nothing in here depends on React.
  *
  * Money is always a plain number of BDT. Dates are ISO `yyyy-MM-dd` strings,
  * timestamps are full ISO strings.
@@ -17,7 +16,7 @@ export interface Attachment {
   name: string;
   mimeType: string;
   size: number;
-  /** Data URL (persisted) or object URL (this browser session only). */
+  /** Address of the file on the server. Sample records have none. */
   url?: string;
 }
 
@@ -317,6 +316,8 @@ export interface User extends Entity {
   projectIds: string[];
   lastActiveAt?: string;
   photo?: Attachment;
+  /** False until the person has chosen a password from their link. */
+  hasPassword: boolean;
 }
 
 /* --------------------------------------------------------------- activity */
@@ -415,4 +416,22 @@ export interface Collections {
 }
 
 export type CollectionName = keyof Collections;
-export type Database = { [K in CollectionName]: Collections[K][] } & { settings: Settings };
+
+/** Who is signed in and what the server allows them beyond their role. */
+export interface Session {
+  /** The Super Admin behind the screen while they view the app as someone else. */
+  viewer?: { id: string; name: string };
+  /** People a Super Admin can view the app as. Empty for everyone else. */
+  viewAs: { id: string; name: string; role: string }[];
+  /** Whether the server lets the sample data be restored. */
+  sampleReset: boolean;
+  /** Changes when the user's permissions or projects do. */
+  access: string;
+}
+
+export type Database = { [K in CollectionName]: Collections[K][] } & {
+  settings: Settings;
+  session: Session;
+  /** Money invested in each project, also for roles that may not list the investments themselves. */
+  capital: { projectId: string; purpose: InvestmentPurpose; amount: number }[];
+};

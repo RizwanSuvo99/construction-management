@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { PasswordLink } from "@/services/people-service";
 import type { Employee, Expense, ExpenseCategory, Investment, Material, ProjectDocument, ProjectStage, Role, Supplier, User } from "@/types";
 
 /** Every form that can be opened from anywhere, with what it accepts as a starting point. */
@@ -17,6 +18,7 @@ export interface ModalProps {
   stage: { stage: ProjectStage };
   user: { user?: User };
   role: { role?: Role };
+  "password-link": { name: string; link: PasswordLink };
 }
 
 export type ModalName = keyof ModalProps;

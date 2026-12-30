@@ -13,7 +13,6 @@ export class Env {
   @Type(() => Number) @IsInt() @Min(1) @Max(120) ACCESS_TOKEN_MINUTES: number = 15;
   @Type(() => Number) @IsInt() @Min(1) @Max(90) REFRESH_TOKEN_DAYS: number = 14;
   @Type(() => Number) @IsInt() @Min(1) @Max(336) PASSWORD_LINK_HOURS: number = 72;
-  @IsString() APP_URL: string = "http://localhost:3000";
   @IsString() CORS_ORIGINS: string = "";
   @Flag(false) @IsBoolean() COOKIE_SECURE: boolean = false;
   @IsString() @IsNotEmpty() APP_TIMEZONE: string = "Asia/Dhaka";

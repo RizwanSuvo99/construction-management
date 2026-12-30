@@ -4,7 +4,7 @@ import type { Attachment } from "@/types";
 
 export function PersonAvatar({ name, photo, className }: { name: string; photo?: Attachment; className?: string }) {
   if (photo?.url) {
-    // eslint-disable-next-line @next/next/no-img-element -- local upload
+    // eslint-disable-next-line @next/next/no-img-element -- signed-in users only, so it cannot be optimised
     return <img src={photo.url} alt="" className={cn("size-8 shrink-0 rounded-md object-cover", className)} />;
   }
   return (

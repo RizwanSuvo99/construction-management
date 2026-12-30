@@ -59,7 +59,7 @@ function ProjectActions({ project }: { project: Project }) {
 export function ProjectCover({ row, className }: { row: ProjectFigures; className?: string }) {
   const { project } = row;
   if (project.cover?.url) {
-    // eslint-disable-next-line @next/next/no-img-element -- local upload
+    // eslint-disable-next-line @next/next/no-img-element -- signed-in users only, so it cannot be optimised
     return <img src={project.cover.url} alt="" className={cn("w-full object-cover", className)} />;
   }
   return <BuildingElevation id={project.id} type={project.type} progress={row.progress} className={className} />;

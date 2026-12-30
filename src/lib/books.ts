@@ -140,7 +140,7 @@ export function buildBooks(db: Database): Books {
   });
 
   const billsByProject = groupBy(bills, (bill) => bill.projectId);
-  const investmentsByProject = groupBy(db.investments, (item) => item.projectId);
+  const capitalByProject = groupBy(db.capital, (item) => item.projectId);
   const stagesByProject = groupBy(db.stages, (stage) => stage.projectId);
 
   const figures = new Map(
@@ -148,7 +148,7 @@ export function buildBooks(db: Database): Books {
       const stages = [...(stagesByProject.get(project.id) ?? [])].sort((a, b) => a.order - b.order);
       return [
         project.id,
-        projectFigures(project, billsByProject.get(project.id) ?? [], investmentsByProject.get(project.id) ?? [], stages),
+        projectFigures(project, billsByProject.get(project.id) ?? [], capitalByProject.get(project.id) ?? [], stages),
       ];
     }),
   );
@@ -177,10 +177,10 @@ export function weightedProgress(stages: ProjectStage[]): number {
   return total ? sum(stages, (stage) => stage.percent * weightOf(stage.name)) / total : 0;
 }
 
-function projectFigures(project: Project, bills: Bill[], investments: Investment[], stages: ProjectStage[]): ProjectFigures {
+function projectFigures(project: Project, bills: Bill[], capital: Database["capital"], stages: ProjectStage[]): ProjectFigures {
   const budget = totalBudget(project);
-  const landInvested = sum(investments, (item) => (item.purpose === "land" ? item.amount : 0));
-  const constructionInvested = sum(investments, (item) => (item.purpose === "construction" ? item.amount : 0));
+  const landInvested = sum(capital, (item) => (item.purpose === "land" ? item.amount : 0));
+  const constructionInvested = sum(capital, (item) => (item.purpose === "construction" ? item.amount : 0));
   const invested = landInvested + constructionInvested;
   const spent = sum(bills, (bill) => bill.amount);
   const paid = sum(bills, (bill) => bill.paid);

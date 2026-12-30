@@ -7,6 +7,7 @@ import { MAX_UPLOAD_BYTES, toAttachment } from "@/lib/files";
 import { fileSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { ServiceError } from "@/services/api";
 import type { Attachment } from "@/types";
 
 interface FileInputProps {
@@ -24,7 +25,7 @@ const accepts = (accept: string, file: File) =>
     return type.endsWith("/*") ? file.type.startsWith(type.slice(0, -1)) : file.type === type;
   });
 
-/** Drop zone with local previews. Nothing is sent anywhere. */
+/** Drop zone. Files are uploaded as soon as they are chosen and belong to the record once it is saved. */
 export function FileInput({ value, onChange, accept, multiple, prompt, invalid }: FileInputProps) {
   const id = useId();
   const [over, setOver] = useState(false);
@@ -40,14 +41,13 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
     });
     if (!usable.length) return;
     setBusy(true);
-    try {
-      const files = await Promise.all(usable.map(toAttachment));
-      onChange(multiple ? [...value, ...files] : files);
-    } catch {
-      toast.error(t("The file could not be read. Try another one."));
-    } finally {
-      setBusy(false);
-    }
+    const results = await Promise.allSettled(usable.map(toAttachment));
+    const files = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+    results.forEach((result, index) => {
+      if (result.status === "rejected") toast.error(`${usable[index].name}: ${result.reason instanceof ServiceError ? result.reason.message : t("The file could not be read. Try another one.")}`);
+    });
+    if (files.length) onChange(multiple ? [...value, ...files] : files);
+    setBusy(false);
   };
 
   return (
@@ -55,7 +55,7 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
       {value.map((file) => (
         <div key={file.id} className="flex items-center gap-3 rounded-md border bg-card p-2">
           {file.url && file.mimeType.startsWith("image/") ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local preview
+            // eslint-disable-next-line @next/next/no-img-element -- signed-in users only, so it cannot be optimised
             <img src={file.url} alt="" className="size-10 rounded-sm object-cover" />
           ) : (
             <span className="flex size-10 items-center justify-center rounded-sm bg-muted">
@@ -66,10 +66,9 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
             <span className="block truncate">{file.name}</span>
             <span className="block text-xs text-muted-foreground">
               {fileSize(file.size)}
-              {file.url?.startsWith("blob:") && `, ${t("kept until you close this tab")}`}
             </span>
           </span>
-          <button type="button" aria-label={t("Remove {0}", file.name)} onClick={() => onChange(value.filter((item) => item.id !== file.id))} className="rounded-sm p-1.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <button type="button" disabled={busy} aria-label={t("Remove {0}", file.name)} onClick={() => onChange(value.filter((item) => item.id !== file.id))} className="rounded-sm p-1.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <X className="size-4" />
           </button>
         </div>
@@ -85,7 +84,7 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
           onDrop={(event) => {
             event.preventDefault();
             setOver(false);
-            void add(event.dataTransfer.files);
+            if (!busy) void add(event.dataTransfer.files);
           }}
           className={cn(
             "flex cursor-pointer items-center gap-2.5 rounded-md border border-dashed border-input px-3 py-3 text-muted-foreground hover:border-ring hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
@@ -94,11 +93,12 @@ export function FileInput({ value, onChange, accept, multiple, prompt, invalid }
           )}
         >
           <Upload className="size-4 shrink-0" aria-hidden />
-          <span>{busy ? t("Reading file") : prompt}</span>
+          <span>{busy ? t("Uploading") : prompt}</span>
           <input
             id={id}
             type="file"
             accept={accept}
+            disabled={busy}
             multiple={multiple}
             className="sr-only"
             onChange={(event) => {

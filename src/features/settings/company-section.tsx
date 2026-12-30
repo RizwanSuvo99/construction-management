@@ -21,7 +21,7 @@ export function CompanySection() {
   const { control, handleSubmit, reset, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { ...company, logo: savedLogo ? [savedLogo] : [] } });
   const submit = handleSubmit(async (values) => {
     const { logo, ...rest } = values;
-    if (await run(() => settingsService.update({ company: { ...rest, logo: logo[0] } }, "Company profile"), t("Company profile saved"))) reset(values);
+    if (await run(() => settingsService.update({ company: { ...rest, logo: logo[0] } }), t("Company profile saved"))) reset(values);
   });
   return (
     <SettingsForm title={t("Company profile")} description={t("The name and logo appear in the sidebar and on vouchers.")} pending={pending} dirty={formState.isDirty} locked={!can("settings", "edit")} onSubmit={submit}>

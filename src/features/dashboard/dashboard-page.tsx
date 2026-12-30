@@ -8,17 +8,21 @@ import { FilterBar, FilterSelect, PeriodFilter, usePeriod } from "@/components/s
 import { BudgetMeter, StageStrip } from "@/components/shared/meters";
 import { type Fact, PageHeader, Panel } from "@/components/shared/page";
 import { ProjectStatusBadge, Status } from "@/components/shared/status";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ActivityFeed } from "@/features/activity/activity-feed";
 import { DueList } from "@/features/finance/due-list";
 import { useApp } from "@/hooks/use-app";
 import { useFilters } from "@/hooks/use-filters";
 import { useOptions } from "@/hooks/use-options";
-import { type Books, buildBooks, buildLedger, groupBy, type ProjectFigures, projectsNeedingAttention, sum, totalFigures, totalsByCategory, totalsByMonth, upcomingBills } from "@/lib/books";
-import { inRange, monthLabel, RANGE_LABELS } from "@/lib/dates";
+import { type Books, buildBooks, groupBy, type ProjectFigures, projectsNeedingAttention, sum, upcomingBills } from "@/lib/books";
+import { monthLabel, RANGE_LABELS } from "@/lib/dates";
 import { percent, plural, shortLocation } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { digits, isBangla, t } from "@/i18n";
+import type { DashboardFigures } from "@/services";
 import type { Database, ProjectStatus } from "@/types";
+import { useFigures } from "./use-figures";
 
 const More = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <Link href={href} className="text-[0.8125rem] font-medium text-primary underline-offset-3 hover:underline">
@@ -26,9 +30,7 @@ const More = ({ href, children }: { href: string; children: React.ReactNode }) =
   </Link>
 );
 
-const shortName = (row: ProjectFigures) => t(row.project.location.district);
-
-/** Narrows the books to one project so every panel follows the same filter. */
+/** Narrows the books to one project, for the panels that list projects and bills. */
 function narrow(db: Database, books: Books, projectId: string): Books {
   if (!projectId) return books;
   const only = <T extends { projectId: string }>(items: T[]) => items.filter((item) => item.projectId === projectId);
@@ -39,43 +41,22 @@ function narrow(db: Database, books: Books, projectId: string): Books {
     projects: db.projects.filter((item) => item.id === projectId),
     expenses,
     investments: only(db.investments),
+    capital: only(db.capital),
     payments: db.payments.filter((item) => ids.has(item.expenseId)),
     stages: only(db.stages),
     activity: db.activity.filter((item) => item.projectId === projectId),
   });
 }
 
+/** Totals and charts come from the database; lists of projects and due bills from the loaded records. */
 export function DashboardPage() {
-  const { db, books: allBooks, can, fmt, settings, user } = useApp();
+  const { db, books: allBooks, settings, user } = useApp();
   const options = useOptions();
   const period = usePeriod("year");
   const { values, set, reset, active, changed } = useFilters({ project: "" });
   const books = useMemo(() => narrow(db, allBooks, values.project), [db, allBooks, values.project]);
-  const { range } = period;
-
-  const figures = [...books.figures.values()];
-  const live = figures.filter((row) => !row.project.archived);
-  const totals = totalFigures(figures);
-  const bills = books.bills.filter((bill) => inRange(bill.date, range));
-  const investments = books.db.investments.filter((item) => inRange(item.date, range));
-  const count = (status: ProjectStatus) => live.filter((row) => row.project.status === status).length;
-  const months = totalsByMonth(books.bills, books.db.investments, books.db.payments, range).map((row) => ({ ...row, label: monthLabel(row.month) }));
-  const landIn = sum(investments, (item) => (item.purpose === "land" ? item.amount : 0));
-  const constructionIn = sum(investments, (item) => (item.purpose === "construction" ? item.amount : 0));
-  const spent = sum(bills, (bill) => bill.amount);
-  const categories = totalsByCategory(bills);
+  const { figures, error, stale, retry } = useFigures(values.project, period.range, db);
   const periodName = period.state.preset === "custom" ? t("Custom range") : RANGE_LABELS[period.state.preset];
-
-  const comparison = figures
-    .map((row) => ({
-      label: shortName(row),
-      name: row.project.name,
-      invested: sum(investments, (item) => (item.projectId === row.project.id ? item.amount : 0)),
-      spent: sum(bills, (bill) => (bill.projectId === row.project.id ? bill.amount : 0)),
-    }))
-    .filter((row) => row.invested || row.spent)
-    .sort((a, b) => b.invested - a.invested);
-
   return (
     <>
       <PageHeader title={t("Dashboard")} description={t("{0}, as seen by {1}", settings.company.name, user.name)} />
@@ -93,24 +74,64 @@ export function DashboardPage() {
         </FilterBar>
       </div>
 
+      {error && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-danger/40 px-4 py-2.5 text-[0.8125rem]">
+          <span className="flex-1">{error}</span>
+          <Button size="sm" variant="outline" onClick={retry}>
+            {t("Try again")}
+          </Button>
+        </div>
+      )}
+      {figures ? (
+        <div aria-busy={stale} className={cn("transition-opacity", stale && "opacity-60")}>
+          <Panels figures={figures} books={books} projectId={values.project} periodName={periodName} />
+        </div>
+      ) : !error && <Waiting />}
+    </>
+  );
+}
+
+const Waiting = () => (
+  <div aria-busy="true" className="grid gap-4">
+    <Skeleton className="h-44" />
+    <Skeleton className="h-80" />
+    <Skeleton className="h-80" />
+  </div>
+);
+
+function Panels({ figures, books, projectId, periodName }: { figures: DashboardFigures; books: Books; projectId: string; periodName: string }) {
+  const { can, fmt, settings } = useApp();
+  const { period, position } = figures;
+  const live = [...books.figures.values()].filter((row) => !row.project.archived);
+  const months = figures.byMonth.map((row) => ({ ...row, label: monthLabel(row.month) }));
+  const categories = figures.byCategory.flatMap((row) => {
+    const category = books.categories.get(row.categoryId);
+    return category ? [{ category, amount: row.amount }] : [];
+  });
+  const comparison = figures.byProject.flatMap((row) => {
+    const project = books.projects.get(row.projectId);
+    return project ? [{ label: t(project.location.district), name: project.name, invested: row.invested, spent: row.spent }] : [];
+  });
+  return (
+    <>
       <section aria-label={t("Summary")} className="mb-4 grid overflow-hidden rounded-md border bg-card lg:grid-cols-[17rem_1fr_1fr]">
-        <ProjectCounts total={live.length} counts={{ active: count("active"), completed: count("completed"), "on-hold": count("on-hold"), planning: count("planning") }} />
+        <ProjectCounts total={sum(Object.values(figures.projects), (count) => count)} counts={figures.projects} />
         <FigureBlock
           title={periodName}
           className="border-t lg:border-t-0 lg:border-l"
           items={[
-            { label: t("Total land investment"), value: fmt.compact(landIn) },
-            { label: t("Total construction investment"), value: fmt.compact(constructionIn) },
-            { label: t("Total expenses"), value: fmt.compact(spent), note: plural(bills.length, "bill") },
+            { label: t("Total land investment"), value: fmt.compact(period.landInvested) },
+            { label: t("Total construction investment"), value: fmt.compact(period.constructionInvested) },
+            { label: t("Total expenses"), value: fmt.compact(period.spent), note: plural(period.bills, "bill") },
           ]}
         />
         <FigureBlock
           title={t("Position today")}
           className="border-t lg:border-t-0 lg:border-l"
           items={[
-            { label: t("Total remaining budget"), value: fmt.compact(totals.remaining), note: t("Of {0}", fmt.compact(totals.budget)), tone: totals.remaining < 0 ? "danger" : undefined },
-            { label: t("Outstanding payments"), value: fmt.compact(totals.outstanding), note: t("{0} overdue", fmt.compact(sum(books.bills, (bill) => (bill.overdue ? bill.due : 0)))) },
-            { label: t("Available funds"), value: fmt.compact(totals.available), note: t("Invested minus paid"), tone: totals.available < 0 ? "danger" : undefined },
+            { label: t("Total remaining budget"), value: fmt.compact(position.remaining), note: t("Of {0}", fmt.compact(position.budget)), tone: position.remaining < 0 ? "danger" : undefined },
+            { label: t("Outstanding payments"), value: fmt.compact(position.outstanding), note: t("{0} overdue", fmt.compact(position.overdue)) },
+            { label: t("Available funds"), value: fmt.compact(position.available), note: t("Invested minus paid"), tone: position.available < 0 ? "danger" : undefined },
           ]}
         />
       </section>
@@ -139,11 +160,11 @@ export function DashboardPage() {
               label: row.category.name,
               value: row.amount,
               display: fmt.compact(row.amount),
-              note: percent((row.amount / spent) * 100),
+              note: percent((row.amount / period.spent) * 100),
               icon: <CategoryIcon icon={row.category.icon} color={row.category.color} className="size-5" />,
             }))}
             render={(item, content) => (
-              <Link href={values.project ? `/projects/${values.project}/expenses/${item.id}` : `/expenses/categories/${item.id}`} className="block rounded-sm outline-none hover:bg-accent/45 focus-visible:ring-2 focus-visible:ring-ring">
+              <Link href={projectId ? `/projects/${projectId}/expenses/${item.id}` : `/expenses/categories/${item.id}`} className="block rounded-sm outline-none hover:bg-accent/45 focus-visible:ring-2 focus-visible:ring-ring">
                 {content}
               </Link>
             )}
@@ -170,7 +191,7 @@ export function DashboardPage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Panel title={t("Recent transactions")} flush action={can("finance", "view") && <More href="/finance/ledger">{t("Open ledger")}</More>}>
-          <Transactions books={books} />
+          <Transactions entries={figures.recent} />
         </Panel>
         <Panel title={t("Recent project activity")} flush action={<More href="/activity">{t("Activity log")}</More>}>
           <ActivityFeed entries={books.db.activity.filter((entry) => entry.projectId)} limit={6} showProject />
@@ -291,18 +312,17 @@ function Locations({ rows }: { rows: ProjectFigures[] }) {
   return <RankedBars items={items} />;
 }
 
-function Transactions({ books }: { books: Books }) {
-  const { fmt } = useApp();
-  const entries = useMemo(() => buildLedger(books).slice(-8).reverse(), [books]);
+function Transactions({ entries }: { entries: DashboardFigures["recent"] }) {
+  const { fmt, books } = useApp();
   if (!entries.length) return <p className="px-4 py-8 text-center text-muted-foreground">{t("No money has moved yet.")}</p>;
   return (
     <ul className="divide-y">
       {entries.map((entry) => (
         <li key={entry.id} className="flex items-start justify-between gap-4 px-4 py-2.5">
           <span className="min-w-0">
-            <span className="block truncate font-medium">{entry.description}</span>
+            <span className="block truncate font-medium">{entry.payee === null ? entry.title : t("{0}, paid to {1}", entry.title, entry.payee)}</span>
             <span className="num block truncate text-xs text-muted-foreground">
-              {fmt.date(entry.date)}, {entry.project.name}
+              {fmt.date(entry.date)}, {books.projects.get(entry.projectId)?.name}
             </span>
           </span>
           <span className="num shrink-0 text-right">

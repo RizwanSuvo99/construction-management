@@ -21,6 +21,8 @@ test("wrong details, unknown people and blocked accounts are refused", async () 
   refused(wrong, 401);
   assert.equal(wrong.error.message, unknown.error.message);
   refused(await signIn(emailOf("blocked")), 403, /switched off/);
+  // Letters that only look the same after changing case never reach the account lookup.
+  for (const email of ["tahm\u0130na@nirmanledger.example", "\u212Aamal@nirmanledger.example"]) refused(await signIn(email), 400);
   // % and _ are wildcards to the database but must not match anyone here.
   for (const email of ["%@nirmanledger.example", "tahmin_@nirmanledger.example"]) refused(await signIn(email), 401);
   refused(await request("POST", "/auth/login", { body: { email: "x", password: "" } }), 400);

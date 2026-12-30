@@ -9,7 +9,7 @@ import { useAction } from "@/hooks/use-action";
 import { useApp } from "@/hooks/use-app";
 import { today } from "@/lib/dates";
 import { files, isoDate, orUndefined, required } from "@/lib/validation";
-import { projectService, stageStatus } from "@/services";
+import { projectService } from "@/services";
 import { t } from "@/i18n";
 import { closeModal, type ModalProps } from "@/store/modal-store";
 
@@ -71,7 +71,6 @@ export function StageForm({ stage }: ModalProps["stage"]) {
       expectedEndDate,
       actualEndDate: values.percent >= 100 ? (orUndefined(values.actualEndDate) ?? today()) : undefined,
       percent: values.percent,
-      status: stageStatus(values.percent, expectedEndDate),
       description: values.description.trim(),
     };
     if (await run(() => projectService.updateStage(stage.id, input), t("Stage saved"))) closeModal();

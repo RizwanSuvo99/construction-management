@@ -12,8 +12,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MODULE_LABELS, NAV_ITEMS } from "@/config/navigation";
 import { ModalHost } from "@/features/modal-host";
 import { AppProvider, useApp } from "@/hooks/use-app";
-import { loadDatabase } from "@/store/database-store";
+import { restart } from "@/store/database-store";
 import { useTabTitle } from "./breadcrumbs";
+import { ViewingBanner } from "./view-as";
 import { GlobalSearch } from "./global-search";
 import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
@@ -23,7 +24,7 @@ import { Topbar } from "./topbar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider loading={<LoadingScreen />} failed={<FailedScreen />}>
+    <AppProvider loading={<LoadingScreen />} failed={(message) => <FailedScreen message={message} />}>
       <TooltipProvider>
         <Frame>{children}</Frame>
         <ModalHost />
@@ -80,6 +81,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       </a>
       <Sidebar collapsed={collapsed} onToggle={toggle} />
       <div className="flex min-w-0 flex-1 flex-col">
+        <ViewingBanner />
         <Topbar onSearch={() => setSearching(true)} />
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1560px] flex-1 px-4 pt-5 pb-24 outline-none lg:px-6 lg:pb-10">
           <ModuleGate>{children}</ModuleGate>
@@ -102,7 +104,7 @@ function ModuleGate({ children }: { children: React.ReactNode }) {
       <div className="rounded-md border bg-card">
         <EmptyState
           title={t("The {0} role cannot open {1}", role?.name ?? t("current"), MODULE_LABELS[item.module])}
-          description={t("A Super Admin can change this under User management, or you can switch user from the account menu.")}
+          description={t("A Super Admin can change this under User management.")}
           action={
             fallback && (
               <Button asChild variant="outline">
@@ -139,10 +141,10 @@ function LoadingScreen() {
   );
 }
 
-function FailedScreen() {
+function FailedScreen({ message }: { message: string }) {
   return (
     <div className="flex min-h-dvh items-center justify-center">
-      <EmptyState title={t("The records could not be loaded")} description={t("Check that this browser allows site storage, then try again.")} action={<Button onClick={() => void loadDatabase()}>{t("Try again")}</Button>} />
+      <EmptyState title={t("The records could not be loaded")} description={message || t("Something went wrong. Try again.")} action={<Button onClick={() => void restart()}>{t("Try again")}</Button>} />
     </div>
   );
 }

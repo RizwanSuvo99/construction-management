@@ -10,6 +10,7 @@ import { PaymentForm } from "./finance/payment-form";
 import { MaterialForm, StockForm } from "./materials/material-forms";
 import { ProgressForm, StageForm } from "./projects/progress-forms";
 import { SupplierForm } from "./suppliers/supplier-form";
+import { PasswordLinkDialog } from "./users/password-link";
 import { RoleForm, UserForm } from "./users/user-forms";
 import { EmployeeForm, WageForm } from "./workforce/workforce-forms";
 
@@ -47,6 +48,8 @@ export function ModalHost() {
       return <StageForm key={modal.key} {...modal.props} />;
     case "user":
       return <UserForm key={modal.key} {...modal.props} />;
+    case "password-link":
+      return <PasswordLinkDialog key={modal.key} {...modal.props} />;
     case "role":
       return <RoleForm key={modal.key} {...modal.props} role={stored(getDb().roles, modal.props.role)} />;
   }
