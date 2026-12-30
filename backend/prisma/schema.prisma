@@ -1,0 +1,521 @@
+// Money is Decimal(14,2) taka. Calendar dates are `date` columns; moments are `timestamptz`.
+// Fixed choices such as a status are text columns limited by CHECK constraints in the first migration,
+// so the database, the API and the web app all use the same words.
+// Paid, due and stock levels are never stored: the views in the migration and the services add them up.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- people and access
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String
+  description String           @default("")
+  /// Default roles cannot be deleted.
+  system      Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  permissions RolePermission[]
+  users       User[]
+}
+
+model RolePermission {
+  roleId String
+  module String
+  action String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, module, action])
+}
+
+/// Deleted users are kept, marked with `deletedAt`, because logs and uploads point to them.
+model User {
+  id            String             @id @default(uuid())
+  name          String
+  email         String
+  phone         String
+  roleId        String
+  active        Boolean            @default(true)
+  allProjects   Boolean            @default(false)
+  /// Empty until the person sets a password from their link.
+  passwordHash  String?
+  photoId       String?            @unique
+  lastActiveAt  DateTime?          @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?          @db.Timestamptz(3)
+  role          Role               @relation(fields: [roleId], references: [id])
+  photo         Attachment?        @relation("UserPhoto", fields: [photoId], references: [id], onDelete: SetNull)
+  projects      UserProject[]
+  sessions      Session[]          @relation("SessionUser")
+  viewedBy      Session[]          @relation("SessionViewAs")
+  passwordLinks PasswordLink[]
+  reads         NotificationRead[]
+  uploads       Attachment[]       @relation("Uploader")
+  documents     Document[]
+  progress      ProgressUpdate[]
+  activity      ActivityLog[]
+
+  @@index([roleId])
+}
+
+model UserProject {
+  userId    String
+  projectId String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, projectId])
+  @@index([projectId])
+}
+
+/// One signed-in browser. Only hashes of the refresh token are kept.
+model Session {
+  id           String    @id @default(uuid())
+  userId       String
+  refreshHash  String    @unique
+  previousHash String?   @unique
+  rotatedAt    DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt    DateTime  @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  /// A Super Admin looking at the app as someone else, without being able to change anything.
+  viewAsUserId String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  user         User      @relation("SessionUser", fields: [userId], references: [id], onDelete: Cascade)
+  viewAs       User?     @relation("SessionViewAs", fields: [viewAsUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// One-time link for setting a password, handed over by an administrator.
+model PasswordLink {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Alerts are worked out from live records, so only what each person has read is stored.
+model NotificationRead {
+  userId         String
+  notificationId String
+  readAt         DateTime @default(now()) @db.Timestamptz(3)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, notificationId])
+}
+
+// ---------------------------------------------------------------- files
+
+/// A file belongs to exactly one record, or to none while its form is still open.
+model Attachment {
+  id            String          @id @default(uuid())
+  name          String
+  mimeType      String
+  size          Int
+  /// Name on disk. Empty for sample records that never had a real file.
+  storageKey    String?         @unique
+  uploadedById  String?
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  landProjectId String?
+  expenseId     String?
+  progressId    String?
+  uploadedBy    User?           @relation("Uploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  landProject   Project?        @relation("LandDocuments", fields: [landProjectId], references: [id], onDelete: SetNull)
+  expense       Expense?        @relation("ExpenseImages", fields: [expenseId], references: [id], onDelete: SetNull)
+  progress      ProgressUpdate? @relation("ProgressPhotos", fields: [progressId], references: [id], onDelete: SetNull)
+  coverOf       Project?        @relation("ProjectCover")
+  voucherOf     Expense?        @relation("ExpenseVoucher")
+  investment    Investment?
+  document      Document?
+  employee      Employee?
+  user          User?           @relation("UserPhoto")
+  settings      Settings?
+
+  @@index([landProjectId])
+  @@index([expenseId])
+  @@index([progressId])
+  @@index([uploadedById])
+}
+
+// ---------------------------------------------------------------- projects
+
+model Project {
+  id                   String           @id @default(uuid())
+  code                 String           @unique
+  name                 String
+  type                 String
+  description          String           @default("")
+  status               String           @default("planning")
+  /// Projects are never deleted, only archived.
+  archived             Boolean          @default(false)
+  division             String
+  district             String
+  upazila              String
+  union                String           @default("")
+  area                 String           @default("")
+  address              String
+  latitude             Float?
+  longitude            Float?
+  landArea             Decimal          @db.Decimal(14, 3)
+  landUnit             String
+  landPurchasePrice    Decimal          @default(0) @db.Decimal(14, 2)
+  landRegistrationCost Decimal          @default(0) @db.Decimal(14, 2)
+  landDevelopmentCost  Decimal          @default(0) @db.Decimal(14, 2)
+  landOwnership        String           @default("")
+  budgetLand           Decimal          @default(0) @db.Decimal(14, 2)
+  budgetConstruction   Decimal          @default(0) @db.Decimal(14, 2)
+  budgetAdditional     Decimal          @default(0) @db.Decimal(14, 2)
+  investmentNotes      String           @default("")
+  startDate            DateTime         @db.Date
+  expectedEndDate      DateTime         @db.Date
+  actualEndDate        DateTime?        @db.Date
+  managerId            String?
+  coverId              String?          @unique
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(3)
+  manager              Employee?        @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
+  cover                Attachment?      @relation("ProjectCover", fields: [coverId], references: [id], onDelete: SetNull)
+  landDocuments        Attachment[]     @relation("LandDocuments")
+  users                UserProject[]
+  stages               Stage[]
+  progress             ProgressUpdate[]
+  expenses             Expense[]
+  investments          Investment[]
+  stock                StockMovement[]
+  employees            Employee[]       @relation("AssignedProject")
+  attendance           Attendance[]
+  documents            Document[]
+  activity             ActivityLog[]
+
+  @@index([status, archived])
+  @@index([managerId])
+}
+
+model Stage {
+  id              String           @id @default(uuid())
+  projectId       String
+  name            String
+  order           Int
+  startDate       DateTime?        @db.Date
+  expectedEndDate DateTime?        @db.Date
+  actualEndDate   DateTime?        @db.Date
+  percent         Decimal          @default(0) @db.Decimal(5, 2)
+  status          String           @default("not-started")
+  description     String           @default("")
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updates         ProgressUpdate[]
+
+  @@unique([projectId, order])
+}
+
+model ProgressUpdate {
+  id        String       @id @default(uuid())
+  projectId String
+  stageId   String
+  percent   Decimal      @db.Decimal(5, 2)
+  date      DateTime     @db.Date
+  notes     String
+  authorId  String
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage     Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  author    User         @relation(fields: [authorId], references: [id])
+  photos    Attachment[] @relation("ProgressPhotos")
+
+  @@index([projectId, date])
+  @@index([stageId])
+}
+
+// ---------------------------------------------------------------- money
+
+model ExpenseCategory {
+  id          String            @id @default(uuid())
+  name        String
+  description String            @default("")
+  icon        String            @default("other")
+  color       String
+  parentId    String?
+  active      Boolean           @default(true)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+  parent      ExpenseCategory?  @relation("Subcategories", fields: [parentId], references: [id], onDelete: Restrict)
+  children    ExpenseCategory[] @relation("Subcategories")
+  expenses    Expense[]
+  materials   Material[]
+
+  @@index([parentId])
+}
+
+/// A bill. What has been paid against it lives in Payment.
+model Expense {
+  id            String          @id @default(uuid())
+  number        String          @unique
+  projectId     String
+  categoryId    String
+  title         String
+  description   String          @default("")
+  payeeType     String
+  supplierId    String?
+  employeeId    String?
+  payeeName     String?
+  materialId    String?
+  itemName      String          @default("")
+  quantity      Decimal         @db.Decimal(14, 3)
+  unit          String
+  unitPrice     Decimal         @db.Decimal(14, 2)
+  /// quantity × unitPrice, rounded once here so every total agrees.
+  amount        Decimal         @db.Decimal(16, 2)
+  date          DateTime        @db.Date
+  dueDate       DateTime?       @db.Date
+  voucherNumber String          @default("")
+  voucherId     String?         @unique
+  notes         String          @default("")
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+  project       Project         @relation(fields: [projectId], references: [id])
+  category      ExpenseCategory @relation(fields: [categoryId], references: [id])
+  supplier      Supplier?       @relation(fields: [supplierId], references: [id])
+  employee      Employee?       @relation(fields: [employeeId], references: [id])
+  material      Material?       @relation(fields: [materialId], references: [id])
+  voucher       Attachment?     @relation("ExpenseVoucher", fields: [voucherId], references: [id], onDelete: SetNull)
+  images        Attachment[]    @relation("ExpenseImages")
+  payments      Payment[]
+  stock         StockMovement?
+  documents     Document[]
+
+  @@index([projectId, date])
+  @@index([categoryId])
+  @@index([supplierId])
+  @@index([employeeId])
+  @@index([materialId])
+  @@index([date])
+  @@index([dueDate])
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  number    String   @unique
+  expenseId String
+  amount    Decimal  @db.Decimal(16, 2)
+  date      DateTime @db.Date
+  method    String
+  reference String   @default("")
+  notes     String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+  @@index([date])
+}
+
+model Investment {
+  id         String      @id @default(uuid())
+  number     String      @unique
+  projectId  String
+  purpose    String
+  source     String
+  amount     Decimal     @db.Decimal(16, 2)
+  date       DateTime    @db.Date
+  method     String
+  reference  String      @default("")
+  documentId String?     @unique
+  notes      String      @default("")
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+  project    Project     @relation(fields: [projectId], references: [id])
+  document   Attachment? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, date])
+  @@index([date])
+}
+
+/// Last number handed out in each series, such as EXP or PAY.
+model Counter {
+  series String @id
+  value  Int    @default(0)
+}
+
+// ---------------------------------------------------------------- supply
+
+model Supplier {
+  id            String    @id @default(uuid())
+  company       String
+  name          String
+  phone         String
+  email         String    @default("")
+  address       String    @default("")
+  businessType  String    @default("")
+  contactPerson String    @default("")
+  notes         String    @default("")
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  expenses      Expense[]
+
+  @@index([company])
+}
+
+model Material {
+  id                String          @id @default(uuid())
+  name              String
+  category          String
+  unit              String
+  expenseCategoryId String
+  reorderLevel      Decimal         @default(0) @db.Decimal(14, 3)
+  notes             String          @default("")
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+  expenseCategory   ExpenseCategory @relation(fields: [expenseCategoryId], references: [id])
+  expenses          Expense[]
+  movements         StockMovement[]
+
+  @@index([expenseCategoryId])
+}
+
+/// Signed quantity: purchases add, use removes, adjustments do either. A purchase belongs to its bill.
+model StockMovement {
+  id         String   @id @default(uuid())
+  materialId String
+  projectId  String
+  type       String
+  quantity   Decimal  @db.Decimal(14, 3)
+  unitPrice  Decimal? @db.Decimal(14, 2)
+  expenseId  String?  @unique
+  date       DateTime @db.Date
+  note       String   @default("")
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  material   Material @relation(fields: [materialId], references: [id])
+  project    Project  @relation(fields: [projectId], references: [id])
+  expense    Expense? @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, materialId])
+  @@index([materialId])
+  @@index([date])
+}
+
+// ---------------------------------------------------------------- workforce
+
+model Employee {
+  id          String       @id @default(uuid())
+  code        String       @unique
+  name        String
+  phone       String
+  address     String
+  designation String
+  projectId   String?
+  joiningDate DateTime     @db.Date
+  wageType    String
+  wage        Decimal      @db.Decimal(14, 2)
+  status      String       @default("active")
+  photoId     String?      @unique
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  project     Project?     @relation("AssignedProject", fields: [projectId], references: [id], onDelete: SetNull)
+  photo       Attachment?  @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  manages     Project[]    @relation("ProjectManager")
+  expenses    Expense[]
+  attendance  Attendance[]
+
+  @@index([projectId])
+}
+
+/// One mark for each person each day.
+model Attendance {
+  id         String   @id @default(uuid())
+  employeeId String
+  projectId  String
+  date       DateTime @db.Date
+  status     String
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project    Project  @relation(fields: [projectId], references: [id])
+
+  @@unique([employeeId, date])
+  @@index([projectId, date])
+}
+
+// ---------------------------------------------------------------- documents, log, settings
+
+model Document {
+  id           String     @id @default(uuid())
+  title        String
+  type         String
+  projectId    String
+  expenseId    String?
+  fileId       String     @unique
+  uploadedAt   DateTime   @db.Date
+  uploadedById String
+  notes        String     @default("")
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  project      Project    @relation(fields: [projectId], references: [id])
+  expense      Expense?   @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  file         Attachment @relation(fields: [fileId], references: [id])
+  uploadedBy   User       @relation(fields: [uploadedById], references: [id])
+
+  @@index([projectId])
+  @@index([expenseId])
+  @@index([uploadedById])
+}
+
+/// Written in English by the services; the web app translates the sentences it knows.
+model ActivityLog {
+  id          String   @id @default(uuid())
+  userId      String
+  action      String
+  module      String
+  record      String
+  projectId   String?
+  description String
+  at          DateTime @default(now()) @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id])
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([at])
+  @@index([projectId, at])
+  @@index([userId])
+}
+
+/// A single row, id 1.
+model Settings {
+  id                  Int         @id @default(1)
+  companyName         String
+  companyTagline      String      @default("")
+  companyPhone        String      @default("")
+  companyEmail        String      @default("")
+  companyAddress      String      @default("")
+  companyRegistration String      @default("")
+  logoId              String?     @unique
+  currencyCode        String      @default("BDT")
+  currencySymbol      String      @default("৳")
+  currencyGrouping    String      @default("lakh")
+  currencyDecimals    Int         @default(0)
+  dateFormat          String      @default("d MMM yyyy")
+  landUnit            String      @default("Decimal")
+  units               String[]
+  projectTypes        String[]
+  divisions           String[]
+  /// Extra upazilas, keyed by district.
+  customUpazilas      Json        @default("{}")
+  /// On or off for each kind of alert.
+  alertsEnabled       Json
+  budgetThreshold     Int         @default(85)
+  dueWithinDays       Int         @default(14)
+  deadlineWithinDays  Int         @default(45)
+  updatedAt           DateTime    @updatedAt @db.Timestamptz(3)
+  logo                Attachment? @relation(fields: [logoId], references: [id], onDelete: SetNull)
+}
