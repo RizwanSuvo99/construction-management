@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { Matches } from "class-validator";
 import { ActivityService } from "../activity/activity.service.js";
 import { conflict, gone } from "../common/app-error.js";
-import { Can, ListQuery, Me, Page, searchIn, slice, sortOf } from "../common/http.js";
+import { Can, ListQuery, Me, Page, sameText, searchIn, slice, sortOf } from "../common/http.js";
 import type { Principal } from "../common/principal.js";
 import { toCategory } from "../common/serialize.js";
 import { Bool, OptionalId, OptionalText, QueryBool, Text } from "../common/validation.js";
@@ -34,7 +34,7 @@ export class CategoriesService {
   ) {}
 
   async list(query: CategoryQuery) {
-    const where = { parentId: query.parentId, active: query.active, ...searchIn(query.search, (has) => [{ name: has }, { description: has }]) };
+    const where = { AND: [{ parentId: query.parentId, active: query.active }, searchIn(query.search, (has) => [{ name: has }, { description: has }])] };
     const { field, direction } = sortOf(query, ["name"], "name");
     const [rows, total] = await Promise.all([this.prisma.expenseCategory.findMany({ where, orderBy: [{ [field]: direction }, { id: "asc" }], ...slice(query) }), this.prisma.expenseCategory.count({ where })]);
     return new Page(rows.map(toCategory), total, query);
@@ -44,7 +44,7 @@ export class CategoriesService {
     return this.prisma.$transaction(async (tx) => {
       await lock(tx, "categories");
       if (id && !(await tx.expenseCategory.count({ where: { id } }))) throw gone("category");
-      if (await tx.expenseCategory.count({ where: { id: id && { not: id }, parentId: body.parentId ?? null, name: { equals: body.name, mode: "insensitive" } } })) throw conflict("A category named {0} already exists.", body.name);
+      if (await tx.expenseCategory.count({ where: { id: id && { not: id }, parentId: body.parentId ?? null, name: sameText(body.name) } })) throw conflict("A category named {0} already exists.", body.name);
       if (body.parentId) {
         const parent = await tx.expenseCategory.findUnique({ where: { id: body.parentId } });
         if (!parent) throw gone("category");

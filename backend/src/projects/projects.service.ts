@@ -21,13 +21,11 @@ export class ProjectsService {
 
   async list(me: Principal, query: ProjectQuery) {
     const where = {
-      ...(me.allProjects ? {} : { id: { in: [...me.projectIds] } }),
-      archived: query.archived ?? false,
-      status: query.status,
-      type: query.type,
-      division: query.division,
-      district: query.district,
-      ...searchIn(query.search, (has) => [{ name: has }, { code: has }, { type: has }, { district: has }, { upazila: has }, { address: has }]),
+      AND: [
+        me.allProjects ? {} : { id: { in: [...me.projectIds] } },
+        { archived: query.archived ?? false, status: query.status, type: query.type, division: query.division, district: query.district },
+        searchIn(query.search, (has) => [{ name: has }, { code: has }, { type: has }, { district: has }, { upazila: has }, { address: has }]),
+      ],
     };
     const { field, direction } = sortOf(query, ["code", "name", "status", "startDate", "expectedEndDate"], "code");
     const [rows, total] = await Promise.all([this.prisma.project.findMany({ where, include: PROJECT, orderBy: [{ [field]: direction }, { id: "asc" }], ...slice(query) }), this.prisma.project.count({ where })]);

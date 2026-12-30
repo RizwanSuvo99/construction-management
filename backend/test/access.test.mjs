@@ -27,6 +27,15 @@ test("lists, single records, reports and search are limited too", async () => {
     const rows = await me.ok.get(`${path}?pageSize=200`);
     assert.ok(rows.length && rows.every((row) => (row.projectId ?? row.id) === "prj-cumilla"), path);
   }
+  // Searching and filtering narrow the limit. They never replace it.
+  const words = { "/projects": "a", "/expenses": "a", "/stock/movements": "e", "/attendance": "a", "/documents": "a", "/investments": "a", "/payments": "a" };
+  for (const [path, word] of Object.entries(words)) {
+    const viewer = await as("viewer");
+    const bills = new Set((await viewer.ok.get("/workspace?only=expenses")).expenses.map((row) => row.id));
+    const rows = await viewer.ok.get(`${path}?pageSize=200&search=${word}`);
+    assert.ok(rows.length && rows.every((row) => ["prj-vatara", "prj-cumilla"].includes(row.projectId ?? row.id) || bills.has(row.expenseId)), path);
+    assert.equal((await viewer.ok.get(`${path}?search=${word}&projectId=prj-gazipur`).catch(() => [])).length, 0, path);
+  }
   const other = (await all.ok.get("/expenses?projectId=prj-vatara&pageSize=1"))[0];
   refused(await me.get(`/expenses/${other.id}`), 404);
   refused(await me.get("/projects/prj-vatara"), 404);

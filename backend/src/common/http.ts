@@ -20,6 +20,9 @@ export const Public = () => SetMetadata(PUBLIC, true);
 export const OWN_ACCOUNT = "own-account";
 /** A change that is allowed while a Super Admin views the app as someone else. */
 export const AllowWhileViewing = () => SetMetadata(OWN_ACCOUNT, true);
+export const SIGN_IN = "sign-in";
+/** The body names an account, so attempts are also counted for that account. */
+export const LimitByAccount = () => SetMetadata(SIGN_IN, true);
 export const CAN = "can";
 /** Permission a route needs, checked before the handler runs. */
 export const Can = (module: ModuleKey, action: PermissionAction) => applyDecorators(SetMetadata(CAN, [module, action]));
@@ -63,8 +66,14 @@ export function sortOf<K extends string>(query: ListQuery, allowed: readonly K[]
   return allowed.includes(wanted.field) ? wanted : parse(fallback);
 }
 
-/** Prisma condition: each word of the search is in at least one of the fields. */
+// Prisma compares without regard to capitals through ILIKE, where these have a special meaning.
+const plain = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
+/** Prisma condition: the same text, whatever its capitals. */
+export const sameText = (text: string) => ({ equals: plain(text), mode: "insensitive" as const });
+
+/** Prisma condition: each word of the search is in at least one of the fields. Put it in an AND list: spreading it could replace another AND. */
 export function searchIn(search: string | undefined, conditions: (contains: { contains: string; mode: "insensitive" }) => object[]) {
   const words = search?.trim().split(/\s+/).filter(Boolean) ?? [];
-  return words.length ? { AND: words.map((word) => ({ OR: conditions({ contains: word, mode: "insensitive" }) })) } : {};
+  return words.length ? { AND: words.map((word) => ({ OR: conditions({ contains: plain(word), mode: "insensitive" }) })) } : {};
 }

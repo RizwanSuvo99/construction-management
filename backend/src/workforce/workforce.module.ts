@@ -150,11 +150,10 @@ export class WorkforceService {
 
   async attendance(me: Principal, query: AttendanceQuery) {
     const where: Prisma.AttendanceWhereInput = {
-      AND: [me.inProjects, { projectId: query.projectId }],
+      AND: [me.inProjects, { projectId: query.projectId }, searchIn(query.search, (has) => [{ employee: { name: has } }, { employee: { code: has } }])],
       employeeId: query.employeeId,
       status: query.status,
       date: query.from || query.to ? { gte: query.from && fromIso(query.from), lte: query.to && fromIso(query.to) } : undefined,
-      ...searchIn(query.search, (has) => [{ employee: { name: has } }, { employee: { code: has } }]),
     };
     const { field, direction } = sortOf(query, ["date", "status"], "-date");
     const [rows, total] = await Promise.all([this.prisma.attendance.findMany({ where, orderBy: [{ [field]: direction }, { employeeId: "asc" }], ...slice(query) }), this.prisma.attendance.count({ where })]);

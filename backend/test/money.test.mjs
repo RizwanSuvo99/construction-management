@@ -93,6 +93,7 @@ test("lists search, filter, sort and page", async () => {
   assert.equal(await count(`from=2026-06-01&to=2026-08-31`), all.filter((row) => row.date >= "2026-06-01" && row.date <= "2026-08-31").length);
   assert.ok((await count("search=cement")) > 0);
   assert.equal(await count("search=%25"), all.filter((row) => row.title.includes("%")).length);
+  assert.equal((await me.ok.get("/suppliers?search=%25")).length, 0);
   assert.equal(await count("search=%27%3B%20DROP%20TABLE"), 0);
   refused(await me.get("/expenses?pageSize=5000"), 400);
   refused(await me.get("/expenses?page=0"), 400);

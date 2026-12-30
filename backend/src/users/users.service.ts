@@ -3,7 +3,7 @@ import { ActivityService } from "../activity/activity.service.js";
 import type { ProfileBody } from "../auth/auth.controller.js";
 import { AuthService } from "../auth/auth.service.js";
 import { conflict, forbidden, gone } from "../common/app-error.js";
-import { Page, searchIn, slice, sortOf } from "../common/http.js";
+import { Page, sameText, searchIn, slice, sortOf } from "../common/http.js";
 import type { Principal } from "../common/principal.js";
 import { ROLE, toRole, toUser, USER } from "../common/serialize.js";
 import { SUPER_ADMIN_ROLE } from "../common/words.js";
@@ -52,7 +52,7 @@ export class UsersService {
   /* --------------------------------------------------------------- users */
 
   async list(query: UserQuery) {
-    const where: Prisma.UserWhereInput = { ...LIVE, roleId: query.roleId, active: query.active, ...searchIn(query.search, (has) => [{ name: has }, { email: has }, { phone: has }, { role: { name: has } }]) };
+    const where: Prisma.UserWhereInput = { AND: [LIVE, { roleId: query.roleId, active: query.active }, searchIn(query.search, (has) => [{ name: has }, { email: has }, { phone: has }, { role: { name: has } }])] };
     const { field, direction } = sortOf(query, ["name", "email", "lastActiveAt"], "name");
     const [rows, total] = await Promise.all([this.prisma.user.findMany({ where, include: USER, orderBy: [{ [field]: direction }, { id: "asc" }], ...slice(query) }), this.prisma.user.count({ where })]);
     return new Page(rows.map(toUser), total, query);
@@ -121,7 +121,7 @@ export class UsersService {
       if (id) await this.assertRoleWithin(tx, me, id);
       const wanted = body.permissions.flatMap(({ module, actions }) => [...new Set(actions)].map((action) => ({ module, action })));
       if (wanted.some(({ module, action }) => !me.permissions.has(`${module}:${action}`))) throw forbidden("You cannot give a role more access than you have yourself.");
-      if (await tx.role.count({ where: { id: id && { not: id }, name: { equals: body.name, mode: "insensitive" } } })) throw conflict("A role named {0} already exists.", body.name);
+      if (await tx.role.count({ where: { id: id && { not: id }, name: sameText(body.name) } })) throw conflict("A role named {0} already exists.", body.name);
       const data = { name: body.name, description: body.description };
       const role = id
         ? await tx.role.update({ where: { id }, data: { ...data, permissions: { deleteMany: {}, create: wanted } }, include: ROLE })
@@ -151,7 +151,7 @@ export class UsersService {
   private signOut = (tx: Tx, userId: string) => tx.session.updateMany({ where: { OR: [{ userId }, { viewAsUserId: userId }], revokedAt: null }, data: { viewAsUserId: null, revokedAt: new Date() } });
 
   private async assertEmailFree(tx: Tx, email: string, id?: string) {
-    if (await tx.user.count({ where: { ...LIVE, id: id && { not: id }, email: { equals: email, mode: "insensitive" } } })) throw conflict("{0} already belongs to another user.", email);
+    if (await tx.user.count({ where: { ...LIVE, id: id && { not: id }, email: sameText(email) } })) throw conflict("{0} already belongs to another user.", email);
   }
 
   /** Loads someone this person is allowed to manage. Holds the lock that keeps user changes one at a time. */

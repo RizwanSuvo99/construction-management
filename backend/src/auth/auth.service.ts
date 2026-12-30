@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import argon2 from "argon2";
 import { badRequest, forbidden, unauthorized } from "../common/app-error.js";
+import { sameText } from "../common/http.js";
 import type { Principal } from "../common/principal.js";
 import { SUPER_ADMIN_ROLE } from "../common/words.js";
 import type { Env } from "../config.js";
@@ -33,7 +34,7 @@ export class AuthService {
   hash = (password: string) => argon2.hash(password);
 
   async login(email: string, password: string): Promise<Tokens> {
-    const user = await this.prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, deletedAt: null } });
+    const user = await this.prisma.user.findFirst({ where: { email: sameText(email), deletedAt: null } });
     const right = await argon2.verify(user?.passwordHash ?? (await this.decoy), password);
     if (!user?.passwordHash || !right) throw unauthorized("The email or password is not right.");
     if (!user.active) throw forbidden("This account is switched off. Ask a Super Admin to turn it on.");

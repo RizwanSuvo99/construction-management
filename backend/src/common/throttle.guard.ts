@@ -1,6 +1,7 @@
 import { type ExecutionContext, Injectable } from "@nestjs/common";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Request } from "express";
+import { SIGN_IN } from "./http.js";
 
 /**
  * Two limits. "default" counts requests from one address. "account" counts
@@ -13,9 +14,11 @@ export const LIMITS = [
 ];
 
 function signInEmail(context: ExecutionContext): string {
-  const { path, body } = context.switchToHttp().getRequest<Request>();
+  // Read from the handler, not the address: /AUTH/login/ reaches the same one.
+  if (!Reflect.getMetadata(SIGN_IN, context.getHandler())) return "";
+  const { body } = context.switchToHttp().getRequest<Request>();
   const email = (body as { email?: unknown } | undefined)?.email;
-  return path.endsWith("/auth/login") && typeof email === "string" ? email.trim().toLowerCase().slice(0, 200) : "";
+  return typeof email === "string" ? email.trim().toLowerCase().slice(0, 200) : "";
 }
 
 @Injectable()

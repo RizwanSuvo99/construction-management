@@ -21,6 +21,8 @@ test("wrong details, unknown people and blocked accounts are refused", async () 
   refused(wrong, 401);
   assert.equal(wrong.error.message, unknown.error.message);
   refused(await signIn(emailOf("blocked")), 403, /switched off/);
+  // % and _ are wildcards to the database but must not match anyone here.
+  for (const email of ["%@nirmanledger.example", "tahmin_@nirmanledger.example"]) refused(await signIn(email), 401);
   refused(await request("POST", "/auth/login", { body: { email: "x", password: "" } }), 400);
 });
 
@@ -126,4 +128,5 @@ test("guessing passwords is slowed down, even with changing addresses", async ()
   const codes = [];
   for (let index = 0; index < 12; index++) codes.push((await request("POST", "/auth/login", { headers: { "x-forwarded-for": `10.0.0.${index}` }, body: { email: "target@example.com", password: "guess-guess" } })).status);
   assert.deepEqual([...new Set(codes)], [401, 429]);
+  assert.equal((await request("POST", "/auth/LOGIN/", { body: { email: " Target@example.com", password: "guess-guess" } })).status, 429);
 });

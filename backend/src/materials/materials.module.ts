@@ -54,7 +54,7 @@ export class MaterialsService {
   ) {}
 
   async list(query: MaterialQuery) {
-    const where = { category: query.category, ...searchIn(query.search, (has) => [{ name: has }, { category: has }]) };
+    const where = { AND: [{ category: query.category }, searchIn(query.search, (has) => [{ name: has }, { category: has }])] };
     const { field, direction } = sortOf(query, ["name", "category", "reorderLevel"], "name");
     const [rows, total] = await Promise.all([this.prisma.material.findMany({ where, orderBy: [{ [field]: direction }, { id: "asc" }], ...slice(query) }), this.prisma.material.count({ where })]);
     return new Page(rows.map(toMaterial), total, query);
@@ -85,11 +85,10 @@ export class MaterialsService {
 
   async movements(me: Principal, query: MovementQuery) {
     const where: Prisma.StockMovementWhereInput = {
-      AND: [me.inProjects, { projectId: query.projectId }],
+      AND: [me.inProjects, { projectId: query.projectId }, searchIn(query.search, (has) => [{ note: has }, { material: { name: has } }, { project: { name: has } }])],
       materialId: query.materialId,
       type: query.type,
       date: query.from || query.to ? { gte: query.from && fromIso(query.from), lte: query.to && fromIso(query.to) } : undefined,
-      ...searchIn(query.search, (has) => [{ note: has }, { material: { name: has } }, { project: { name: has } }]),
     };
     const { field, direction } = sortOf(query, ["date", "quantity", "type"], "-date");
     const [rows, total] = await Promise.all([this.prisma.stockMovement.findMany({ where, orderBy: [{ [field]: direction }, { id: "desc" }], ...slice(query) }), this.prisma.stockMovement.count({ where })]);

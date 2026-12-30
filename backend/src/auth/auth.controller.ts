@@ -4,7 +4,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { MaxLength, MinLength, IsString } from "class-validator";
 import type { CookieOptions, Request, Response } from "express";
-import { AllowWhileViewing, Me, Public } from "../common/http.js";
+import { AllowWhileViewing, LimitByAccount, Me, Public } from "../common/http.js";
 import type { Principal } from "../common/principal.js";
 import { Email, OptionalId, Phone, Text } from "../common/validation.js";
 import type { Env } from "../config.js";
@@ -65,6 +65,7 @@ export class AuthController {
   @ApiOperation({ summary: "Sign in. Sets httpOnly cookies and returns the access token for API clients." })
   @Public()
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @LimitByAccount()
   @HttpCode(200)
   @Post("login")
   async login(@Body() body: LoginBody, @Res({ passthrough: true }) response: Response) {

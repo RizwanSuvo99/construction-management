@@ -30,7 +30,7 @@ export class SuppliersService {
   ) {}
 
   async list(query: SupplierQuery) {
-    const where = { businessType: query.businessType, ...searchIn(query.search, (has) => [{ company: has }, { name: has }, { contactPerson: has }, { phone: has }, { businessType: has }, { address: has }]) };
+    const where = { AND: [{ businessType: query.businessType }, searchIn(query.search, (has) => [{ company: has }, { name: has }, { contactPerson: has }, { phone: has }, { businessType: has }, { address: has }])] };
     const { field, direction } = sortOf(query, ["company", "name", "businessType"], "company");
     const [rows, total] = await Promise.all([this.prisma.supplier.findMany({ where, orderBy: [{ [field]: direction }, { id: "asc" }], ...slice(query) }), this.prisma.supplier.count({ where })]);
     return new Page(rows.map(toSupplier), total, query);

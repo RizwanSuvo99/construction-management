@@ -112,11 +112,11 @@ export class FinanceService {
 
   async payments(me: Principal, query: PaymentQuery) {
     const where: Prisma.PaymentWhereInput = {
-      expenseId: query.expenseId,
-      method: query.method,
-      date: during(query),
-      expense: { AND: [me.inProjects, { projectId: query.projectId }] },
-      ...searchIn(query.search, (has) => [{ number: has }, { reference: has }, { expense: { title: has } }, { expense: { number: has } }, { expense: { supplier: { company: has } } }]),
+      AND: [
+        { expense: { AND: [me.inProjects, { projectId: query.projectId }] } },
+        { expenseId: query.expenseId, method: query.method, date: during(query) },
+        searchIn(query.search, (has) => [{ number: has }, { reference: has }, { expense: { title: has } }, { expense: { number: has } }, { expense: { supplier: { company: has } } }]),
+      ],
     };
     const { field, direction } = sortOf(query, ["date", "number", "amount"], "-date");
     const [rows, total] = await Promise.all([this.prisma.payment.findMany({ where, orderBy: [{ [field]: direction }, { number: "desc" }], ...slice(query) }), this.prisma.payment.count({ where })]);
