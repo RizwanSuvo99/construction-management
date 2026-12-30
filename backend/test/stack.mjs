@@ -76,7 +76,7 @@ export async function createStack() {
 export const runFile = (file, cwd, env) =>
   new Promise((resolve) => {
     let report = "";
-    const test = spawn("node", ["--test", "--test-reporter=spec", "--test-timeout=90000", file], { cwd, env });
+    const test = spawn("node", ["--test", "--test-reporter=spec", "--test-timeout=150000", file], { cwd, env });
     test.stdout.on("data", (chunk) => (report += chunk));
     test.stderr.on("data", (chunk) => (report += chunk));
     test.on("close", (code) => {

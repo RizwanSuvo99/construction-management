@@ -7,7 +7,7 @@ import { createStack, runAll, runFile } from "./stack.mjs";
 const wanted = process.argv.slice(2);
 const files = fs.readdirSync(import.meta.dirname).filter((name) => name.endsWith(".test.mjs") && (!wanted.length || wanted.some((word) => name.startsWith(word))));
 const stack = await createStack();
-let passed = false;
+let passed;
 try {
   passed = await runAll(files, 4, async (file, index) => {
     const server = await stack.start(index);

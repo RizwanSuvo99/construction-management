@@ -30,7 +30,7 @@ test("wrong details, unknown people and blocked accounts are refused", async () 
 
 test("every route except the public ones needs a session", async () => {
   const docs = await fetch(API.replace("/v1", "/docs-json")).then((response) => response.json());
-  const open = ["/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/set-password", "/api/v1/auth/password-link/{token}"];
+  const open = ["/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/set-password", "/api/v1/auth/password-link"];
   let checked = 0;
   for (const [path, methods] of Object.entries(docs.paths)) {
     if (open.includes(path)) continue;
@@ -79,7 +79,7 @@ test("a new user sets a password once through the link", async () => {
   const { user, passwordLink } = await admin.ok.post("/users", { name: "Rima Das", email: "rima@example.com", phone: "01711-000001", roleId: "role-viewer", active: true, allProjects: true, projectIds: [] });
   assert.equal(user.hasPassword, false);
   refused(await signIn("rima@example.com"), 401);
-  assert.deepEqual((await request("GET", `/auth/password-link/${passwordLink.token}`)).data, { name: "Rima Das", email: "rima@example.com" });
+  assert.deepEqual((await request("POST", "/auth/password-link", { body: { token: passwordLink.token } })).data, { name: "Rima Das", email: "rima@example.com" });
   refused(await request("POST", "/auth/set-password", { body: { token: passwordLink.token, password: "short" } }), 400);
   const set = await request("POST", "/auth/set-password", { body: { token: passwordLink.token, password: "Rima-password-1" } });
   assert.equal(set.status, 200);
@@ -88,8 +88,8 @@ test("a new user sets a password once through the link", async () => {
 
   const old = await admin.ok.post(`/users/${user.id}/password-link`);
   const fresh = await admin.ok.post(`/users/${user.id}/password-link`);
-  assert.equal((await request("GET", `/auth/password-link/${old.token}`)).status, 400);
-  assert.equal((await request("GET", `/auth/password-link/${fresh.token}`)).status, 200);
+  assert.equal((await request("POST", "/auth/password-link", { body: { token: old.token } })).status, 400);
+  assert.equal((await request("POST", "/auth/password-link", { body: { token: fresh.token } })).status, 200);
 });
 
 test("switching an account off or deleting it stops it at once", async () => {

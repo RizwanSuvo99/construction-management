@@ -18,7 +18,8 @@ type Values = z.infer<typeof schema>;
 function destination() {
   const next = new URLSearchParams(window.location.search).get("next") ?? "/";
   const url = new URL(next, window.location.origin);
-  return next.startsWith("/") && url.origin === window.location.origin ? url.pathname + url.search : "/";
+  // The cleaned path is what gets used, and it can start with // even when `next` did not.
+  return url.origin === window.location.origin && /^\/(?![/\\])/.test(next) && /^\/(?![/\\])/.test(url.pathname) ? url.pathname + url.search : "/";
 }
 
 export function LoginForm() {

@@ -48,13 +48,23 @@ const send = async (path: string, init: RequestInit) => {
 };
 
 let renewing: Promise<boolean> | null = null;
-let renewedAt = 0;
+
+// Shared by all tabs, and kept when a page is loaded again.
+const RENEWED = "nirman-ledger:session-renewed";
+const renewedAt = () => Number(localStorage.getItem(RENEWED)) || 0;
+const noteRenewal = () => {
+  try {
+    localStorage.setItem(RENEWED, String(Date.now()));
+  } catch {
+    // Without storage the session is simply renewed more often.
+  }
+};
 
 /** Swaps the short-lived sign-in cookie for a new one. Requests that fail together share one renewal. */
 function renew(): Promise<boolean> {
   renewing ??= send("/auth/refresh", { method: "POST" })
     .then((response) => {
-      if (response.ok) renewedAt = Date.now();
+      if (response.ok) noteRenewal();
       else if (response.status !== 401) throw new ServiceError(t("The server could not be reached. Check that it is running, then try again."), response.status);
       return response.ok;
     })
@@ -68,7 +78,7 @@ const RENEW_AFTER = 8 * 60_000;
 
 /** Images are loaded by the browser itself, which cannot renew a session, so it is kept fresh while the app is in use. */
 export async function keepSessionFresh() {
-  if (Date.now() - renewedAt > RENEW_AFTER) await renew().catch(() => false);
+  if (Math.abs(Date.now() - renewedAt()) > RENEW_AFTER) await renew().catch(() => false);
 }
 
 let onSignedOut = () => {};

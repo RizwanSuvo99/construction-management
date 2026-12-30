@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
@@ -25,6 +25,10 @@ export class LoginBody {
 export class ChangePasswordBody {
   @IsString() @MaxLength(200) currentPassword: string;
   @NewPassword() newPassword: string;
+}
+/** The secret is sent in the body, so it never ends up in address logs. */
+export class PasswordLinkBody {
+  @Text(100) token: string;
 }
 export class SetPasswordBody {
   @Text(100) token: string;
@@ -91,12 +95,13 @@ export class AuthController {
     response.clearCookie(REFRESH_COOKIE, { path: REFRESH_PATH });
   }
 
-  @ApiOperation({ summary: "Whose password a one-time link is for" })
+  @ApiOperation({ summary: "Whose password a one-time link is for. Does not use the link up." })
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @Get("password-link/:token")
-  describeLink(@Param("token") token: string) {
-    return this.auth.describeLink(token);
+  @HttpCode(200)
+  @Post("password-link")
+  describeLink(@Body() body: PasswordLinkBody) {
+    return this.auth.describeLink(body.token);
   }
 
   @ApiOperation({ summary: "Set a password from a one-time link and sign in" })

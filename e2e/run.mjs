@@ -31,13 +31,13 @@ const gateway = (port, api) =>
 
 const stack = await createStack();
 const web = spawn("node", ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(WEB)], { cwd: root, stdio: "ignore" });
-let passed = false;
+let passed;
 try {
   for (let tries = 0; !(await fetch(`http://127.0.0.1:${WEB}/login`).then((response) => response.ok, () => false)); tries++) {
     if (tries > 100) throw new Error("The web server did not start.");
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  passed = await runAll(files, 3, async (file, index) => {
+  passed = await runAll(files, 4, async (file, index) => {
     const api = await stack.start(index);
     const port = WEB + 500 + index;
     const front = await gateway(port, api.port);

@@ -5,6 +5,7 @@ import { agree, APP, as, attach, contentOf, fill, none, open, PDF, pick, PNG, re
 const { page, problems, api } = await as("admin");
 const main = page.locator("main#content");
 const save = (name) => sheet(page).getByRole("button", { name, exact: true }).last().click();
+const submit = () => sheet(page).locator("button[type=submit]").click();
 const visible = (text) => main.getByText(text).locator("visible=true").first().waitFor();
 const deleteRow = async (name) => {
   await rowMenu(page, name, "Delete");
@@ -18,7 +19,7 @@ test("suppliers", async () => {
   await sheet(page).getByRole("alert").first().waitFor();
   const fields = sheet(page);
   await fields.locator("[name=company]").fill("Titas Traders");
-  await fields.locator("[name=contact], [name=contactPerson]").first().fill("Selina Begum");
+  await fields.locator("[name=name]").fill("Selina Begum");
   await fields.locator("[name=phone]").fill("01811-123456");
   await fields.locator("[name=businessType]").fill("Sand");
   await fields.locator("[name=address]").fill("Cumilla");
@@ -38,7 +39,9 @@ test("materials, stock use and its limit", async () => {
   await open(page, "/materials");
   await main.getByRole("button", { name: /Add material/ }).click();
   await sheet(page).locator("[name=name]").fill("Test Paint");
-  for (const label of ["Unit", "Category", "Expense category", "Material category"]) if (await sheet(page).getByRole("combobox", { name: label, exact: true }).count()) await pick(sheet(page), label, /./);
+  await pick(sheet(page), "Category", /./);
+  await pick(sheet(page), "Unit", /./);
+  await pick(sheet(page), "Expense category", /./);
   await sheet(page).locator("[name=reorderLevel]").fill("2.5");
   await save("Add material");
   await toast(page, /Material/);
@@ -56,7 +59,7 @@ test("materials, stock use and its limit", async () => {
     await pick(form, "Material", "Test Paint");
     await pick(form, "Change", direction);
     await fill(form, { Quantity: quantity });
-    await save("Save adjustment").catch(() => form.locator("button[type=submit]").click());
+    await submit();
   };
   await move("Add to stock", "4.5");
   await toast(page, "Stock adjusted");
@@ -74,8 +77,10 @@ test("employees, attendance and wages", async () => {
   const form = sheet(page);
   await form.locator("[name=name]").fill("Rahim Sheikh");
   await form.locator("[name=phone]").fill("01911-111222");
-  for (const label of ["Designation", "Wage type", "Paid by", "Pay type"]) if (await form.getByRole("combobox", { name: label, exact: true }).count()) await pick(form, label, label === "Designation" ? "Mason" : /[Dd]a/);
-  await pick(form, "Assigned project", /Vatara/).catch(() => pick(form, "Assigned project(optional)", /Vatara/));
+  await form.locator("[name=address]").fill("Vatara, Dhaka");
+  await pick(form, "Designation", "Mason");
+  await pick(form, "Paid", "Daily wage");
+  await pick(form, "Assigned project", /Vatara/);
   await form.locator("[name=wage]").fill("950");
   await attach(form, { name: "face.png", mimeType: "image/png", buffer: PNG });
   await save("Add employee");
@@ -86,10 +91,10 @@ test("employees, attendance and wages", async () => {
   await open(page, "/workforce/attendance");
   await pick(main, "Project", /Vatara/);
   const group = main.getByRole("radiogroup", { name: "Attendance for Rahim Sheikh" });
-  await group.getByRole("radio", { name: "Half day" }).click();
-  await group.locator("[aria-checked=true]", { hasText: "Half day" }).waitFor();
   await main.getByRole("button", { name: "Mark the rest present" }).click();
   await toast(page, "Everyone unmarked is now present");
+  await group.getByRole("radio", { name: "Half day" }).click();
+  await group.locator("[aria-checked=true]", { hasText: "Half day" }).waitFor();
   await page.reload();
   await settled(page);
   await pick(main, "Project", /Vatara/);
@@ -107,6 +112,7 @@ test("employees, attendance and wages", async () => {
   await visible("Rahim Sheikh");
   await main.locator("img[src*='/api/v1/files/']").first().waitFor();
   await open(page, "/workforce");
+  await main.getByPlaceholder("Search people").fill("Rahim Sheikh");
   await deleteRow("Rahim Sheikh");
   await toast(page, "has wage records");
 });
@@ -131,7 +137,8 @@ test("documents are uploaded, previewed, downloaded, edited and deleted", async 
   await page.getByRole("dialog").locator("iframe").waitFor();
   await page.waitForTimeout(800);
   await shot(page, "pdf-preview");
-  await page.keyboard.press("Escape");
+  // The PDF viewer has the keyboard, so Escape would not reach the dialog.
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), rowMenu(page, "Test deed", "Download")]);
   assert.deepEqual(await contentOf(download), PDF);
   await rowMenu(page, "Test deed", "Edit");
@@ -166,7 +173,7 @@ test("expense categories", async () => {
   await toast(page, /[Cc]ategory/);
   const [category] = await api("/categories?search=Test%20Safety");
   assert.equal(category.active, true);
-  await rowMenu(page, "Test Safety Gear", "Disable").catch(() => main.getByRole("switch", { name: /Test Safety Gear/ }).click());
+  await rowMenu(page, "Test Safety Gear", "Disable");
   await page.waitForTimeout(700);
   assert.equal((await api("/categories?search=Test%20Safety"))[0].active, false);
   await deleteRow("Test Safety Gear");

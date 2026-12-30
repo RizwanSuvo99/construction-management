@@ -29,7 +29,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Frame>{children}</Frame>
         <ModalHost />
         <ConfirmHost />
-        <Toaster position="bottom-right" closeButton offset={{ bottom: 20 }} mobileOffset={{ bottom: 72 }} />
+        {/* High enough to leave the buttons at the bottom of forms free. */}
+        <Toaster position="bottom-right" closeButton offset={{ bottom: 80 }} mobileOffset={{ bottom: 132 }} />
       </TooltipProvider>
     </AppProvider>
   );

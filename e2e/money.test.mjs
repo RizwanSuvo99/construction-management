@@ -22,7 +22,7 @@ test("a project is created with a free code and its first investment", async () 
   await fill(main, { "Total land area": "7.125", "Estimated construction cost": "5000000.555", "Expected completion date": "2028-06-30" });
   await main.locator("[name=address]").fill("12 Station Road");
   await attach(main, { name: "cover.png", mimeType: "image/png", buffer: PNG });
-  await attach(main, [{ name: "deed.pdf", mimeType: "application/pdf", buffer: PDF }], 0).catch(() => attach(main, [{ name: "deed.pdf", mimeType: "application/pdf", buffer: PDF }], 1));
+  await attach(main, [{ name: "deed.pdf", mimeType: "application/pdf", buffer: PDF }], 0);
   await main.getByLabel("Initial investment").fill("1000000");
   await page.getByRole("button", { name: "Create project" }).click();
   await page.getByText("Use at most 2 decimals").waitFor();
@@ -44,13 +44,13 @@ test("a part-paid bill with files is saved, counted and paid off", async () => {
   await record(page, "Add expense");
   const form = sheet(page);
   await pick(form, "Project", /Feni Test Tower/);
-  await pick(form, "Stock material(optional)", /Cement/).catch(() => pick(form, "Stock material", /Cement/));
+  await pick(form, "Stock material", /cement/);
   await fill(form, { "Expense title": "Cement, first load", Quantity: "10.5", "Unit price": "100.55" });
   await pick(form, "Supplier", /./);
   await pick(form, "Payment status", "Part paid");
   await fill(form, { "Paid amount": "55.75" });
   await attach(form, { name: "voucher.pdf", mimeType: "application/pdf", buffer: PDF });
-  await form.getByText("1,055.78").first().waitFor();
+  await form.getByText("1,056").first().waitFor();
   await form.getByRole("button", { name: "Add expense" }).click();
   await toast(page, "Expense");
   const [bill] = await api(`/expenses?projectId=${projectId}`);
@@ -70,7 +70,7 @@ test("a part-paid bill with files is saved, counted and paid off", async () => {
   assert.equal(await payment.getByLabel("Payment amount").inputValue(), "1000.03");
   await payment.getByLabel("Payment amount").fill("1000.04");
   await payment.getByRole("button", { name: "Record payment" }).click();
-  await toast(page, /more than the amount/i).catch(() => payment.getByText(/more than/i).first().waitFor());
+  await payment.getByText(/is due on this bill/).waitFor();
   await payment.getByLabel("Payment amount").fill("1000.03");
   // Two quick clicks must not pay twice.
   await payment.getByRole("button", { name: "Record payment" }).dblclick();
@@ -83,7 +83,8 @@ test("the dashboard follows the database, its filters and changes made by others
   await open(page, "/");
   const summary = page.getByRole("region", { name: "Summary" });
   const before = await api("/dashboard");
-  await pick(page, "Period", "All time").catch(async () => pick(page, "This year", "All time"));
+  await main.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "All time" }).click();
   await summary.getByText(`${before.period.bills} bills`).waitFor();
   assert.equal(await summary.locator("p").nth(1).textContent(), String(Object.values(before.projects).reduce((a, b) => a + b)));
   await shot(page, "dashboard");
@@ -109,7 +110,7 @@ test("the dashboard follows the database, its filters and changes made by others
 test("editing and deleting ask first, and update stock and totals", async () => {
   await open(page, `/projects/${projectId}/expenses`);
   const [bill] = await api(`/expenses?projectId=${projectId}`);
-  await rowMenu(page, bill.title, "Edit").catch(() => rowMenu(page, bill.number, "Edit"));
+  await rowMenu(page, bill.number, "Edit");
   const form = sheet(page);
   await form.getByLabel("Unit price").fill("50");
   await form.getByRole("button", { name: "Save expense" }).click();
@@ -123,7 +124,7 @@ test("editing and deleting ask first, and update stock and totals", async () => 
   await page.getByRole("button", { name: "Delete", exact: true }).first().click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).first().click();
-  await agree(page, /Delete/).catch(() => page.getByRole("alertdialog").getByRole("button").last().click());
+  await page.getByRole("alertdialog").getByRole("button").last().click();
   await page.waitForURL("**/expenses");
   assert.equal((await api(`/expenses?projectId=${projectId}`)).length, 0);
   assert.equal((await api(`/payments?projectId=${projectId}`)).length, 0);
@@ -139,9 +140,9 @@ test("lists search, filter, sort, page and export what they show", async () => {
   assert.notEqual(await rows.first().innerText(), first);
   await main.getByLabel("Rows").selectOption("50");
   assert.ok((await rows.count()) > 20);
-  await main.getByRole("button", { name: "Amount" }).first().click();
+  await main.getByRole("button", { name: "Total", exact: true }).first().click();
   await main.locator("th[aria-sort]").waitFor();
-  const amounts = async () => (await rows.evaluateAll((items) => items.map((row) => row.innerText.match(/৳([\d,]+)/)?.[1].replaceAll(",", "") ?? "0"))).map(Number);
+  const amounts = async () => await main.locator("table").evaluate((table) => { const at = [...table.tHead.rows[0].cells].findIndex((cell) => cell.innerText.trim() === "Total"); return [...table.tBodies[0].rows].map((row) => Number(row.cells[at].innerText.replace(/[^\d.]/g, ""))); });
   const list = await amounts();
   assert.ok(list.every((value, index) => !index || value >= list[index - 1]) || list.every((value, index) => !index || value <= list[index - 1]), String(list));
   await main.getByPlaceholder(/Search/).first().fill("rod");
@@ -153,14 +154,14 @@ test("lists search, filter, sort, page and export what they show", async () => {
 });
 
 test("an archived project leaves the lists and can come back", async () => {
-  await open(page, `/projects/${projectId}`);
-  await page.getByRole("button", { name: /Archive/ }).first().click();
-  await page.getByRole("alertdialog").getByRole("button").last().click();
+  await open(page, "/projects");
+  await rowMenu(page, "Feni Test Tower", "Archive");
+  await agree(page, "Archive project");
+  await main.getByText("Feni Test Tower").first().waitFor({ state: "detached" });
   await toast(page, /archived/i);
   assert.equal((await api(`/projects/${projectId}`)).archived, true);
-  await page.getByRole("button", { name: /Restore/ }).first().click();
-  const dialog = page.getByRole("alertdialog");
-  if (await dialog.isVisible().catch(() => false)) await dialog.getByRole("button").last().click();
+  await pick(main, "Show", "Archived");
+  await rowMenu(page, "Feni Test Tower", "Restore");
   await toast(page, /restored/i);
   assert.equal((await api(`/projects/${projectId}`)).archived, false);
   none(problems, /^409 POST/);

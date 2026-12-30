@@ -42,7 +42,7 @@ test("signing in, staying signed in and signing out", async () => {
 });
 
 test("a crafted address cannot send someone elsewhere after signing in", async () => {
-  for (const next of ["https://example.com/", "//example.com", "/\\example.com", "javascript:alert(1)"]) {
+  for (const next of ["https://example.com/", "//example.com", "/\\example.com", "/.//example.com", "/x/..//example.com", "javascript:alert(1)"]) {
     const { page, context } = await visitor();
     await page.goto(`${APP}/login?next=${encodeURIComponent(next)}`);
     await fill(page, { Email: EMAIL.viewer, Password: PASSWORD });
@@ -86,7 +86,7 @@ test("a new person chooses a password from a link and sees only their project", 
   await guest.page.waitForURL(`${APP}/`);
   await open(guest.page, "/projects");
   assert.equal(await guest.page.locator("main a[href^='/projects/prj-']").evaluateAll((links) => new Set(links.map((item) => item.getAttribute("href"))).size), 1);
-  await open(guest.page, "/users");
+  await guest.page.goto(`${APP}/users`);
   await guest.page.getByText(/role cannot open/).waitFor();
   none(guest.problems);
 

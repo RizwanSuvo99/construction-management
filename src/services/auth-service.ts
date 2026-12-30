@@ -12,7 +12,7 @@ export const authService = {
     signedOut();
   },
 
-  describeLink: (token: string) => api.open<{ name: string; email: string }>(`/auth/password-link/${encodeURIComponent(token)}`),
+  describeLink: (token: string) => api.open<{ name: string; email: string }>("/auth/password-link", { token }),
 
   async setPassword(token: string, password: string): Promise<void> {
     await api.open("/auth/set-password", { token, password });

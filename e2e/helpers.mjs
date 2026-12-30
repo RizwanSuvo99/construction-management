@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { after } from "node:test";
+import { after, afterEach } from "node:test";
 import { chromium } from "playwright";
 
 export const { APP, SHOTS } = process.env;
@@ -12,14 +12,21 @@ export const EMAIL = Object.fromEntries(Object.entries({ admin: "anwarul", manag
 const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
 after(() => browser.close());
 
+let current;
+afterEach(async (outcome) => {
+  if (outcome.passed === false || outcome.error) await current?.screenshot({ path: path.join(SHOTS, `failed-${outcome.name.replace(/\W+/g, "-").slice(0, 50)}.png`) }).catch(() => {});
+});
+
 /** A separate browser profile. Anything the page complains about ends up in `problems`. */
 export async function visitor({ language = "en", theme = "light", viewport = { width: 1440, height: 900 }, storageState } = {}) {
   const context = await browser.newContext({ viewport, storageState, timezoneId: "Asia/Dhaka", acceptDownloads: true });
   await context.addInitScript(([lang, look]) => {
+    if (window !== window.top) return;
     localStorage.setItem("nirman-ledger:language", lang);
     localStorage.setItem("nirman-ledger:theme", look);
   }, [language, theme]);
   const page = await context.newPage();
+  current = page;
   page.setDefaultTimeout(10_000);
   const problems = [];
   page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
@@ -52,14 +59,16 @@ export async function open(page, at) {
   await settled(page);
 }
 
+/** A field label, with or without its "(optional)". */
+const named = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(: .*)?( ?\\(optional\\))?$`);
 /** Picks from one of the app's searchable drop-downs. */
 export async function pick(scope, label, option) {
   const page = scope.page?.() ?? scope;
-  await scope.getByRole("combobox", { name: label, exact: true }).click();
+  await scope.getByRole("combobox", { name: named(label) }).click();
   await page.getByRole("option", { name: option }).first().click();
 }
 export const fill = async (scope, values) => {
-  for (const [label, value] of Object.entries(values)) await scope.getByLabel(label, { exact: true }).fill(value);
+  for (const [label, value] of Object.entries(values)) await scope.getByLabel(named(label)).fill(value);
 };
 export const toast = (page, text) => page.locator("[data-sonner-toast]", { hasText: text }).first().waitFor();
 /** The side sheet that is open. */

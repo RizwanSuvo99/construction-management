@@ -28,6 +28,8 @@ export function SetPasswordForm() {
   useEffect(() => {
     document.title = `${t("Choose a password")} | Nirman Ledger`;
     if (!token) return;
+    // Out of the address bar and the browser's history.
+    window.history.replaceState(null, "", window.location.pathname);
     let current = true;
     authService.describeLink(token).then(
       (found) => current && setPerson(found),
